@@ -1,26 +1,25 @@
-# F1 Voorspellingen 2027 — versie 15
+# F1 Voorspellingen 2027 — versie 16
 
-Gebaseerd op het complete v14-pakket. De donkere F1-stijl, MySQL-database `db_f1`, gebruikersbeheer, administrator, historische standen en de aparte private map zijn behouden.
+Gebaseerd op de volledige versie 15; alle bestaande PHP-pagina's, historische gegevens, gebruikersbeheer, tests, MySQL-database `db_f1` en private map zijn behouden.
 
-## Wijzigingen
+## Nieuw
 
-1. **Voorspellen** — Toon bij de laatste race waarvoor een complete GP-top 3 is ingevoerd alle deelnemers met een voorspelling, met hun totale behaalde punten (of “Punten nog niet berekend”). Bij de afzonderlijke keuzes blijft groen/vet zichtbaar wat goed voorspeld is, inclusief de punten per juiste keuze (coureurs: juiste top drie + positiebonus; teams: exacte positie). Gedeelde winnaars krijgen een label. Op **Deelnemers** wordt bij het openen standaard de laatst beschikbare race getoond en zijn de punten per deelnemer en keuze zichtbaar; bij andere raceweekenden blijven de voorspellingen zoals voorheen zichtbaar.
-2. **Laatst beschikbare race-uitslag** — De onderdelen worden in deze volgorde getoond: **Sprintkwalificatie, Sprintrace, Kwalificatie, Race**, met eventueel onder elk onderdeel de bijbehorende teams (alleen waar van toepassing). Deelnemersvoorspellingen gebruiken dezelfde volgorde.
-3. **Kalender** — Nieuwe `calendar.php` toont alleen races waarvan het weekend nog niet is geëindigd. Lopende raceweekenden blijven zichtbaar tot 23:59:59 op de laatste dag (Europe/Amsterdam), ook na de voorspeldeadline; de eerstvolgende race blijft gemarkeerd. Circuits krijgen een afbeelding over de volle breedte van het bovenste deel van iedere kaart, met alle race-informatie **onder** de afbeelding. Geen zoek- of sprintfilters.
-4. **Home** — `index.php` is nu een aparte startpagina met de oorspronkelijke introductie, de countdown naar de eerstvolgende open voorspeldeadline, de seizoensstatistieken, de opgegeven 2026-eindstand van twaalf deelnemers en (voor ingelogde gebruikers) de laatste race-uitslag en de bijbehorende voorspellingen. Een knop leidt naar **Kalender**. De menubalk bevat **Home** en **Kalender** afzonderlijk; **Historie** blijft rechts vóór aanmelden/uitloggen.
+1. **Kalender:** circuit-SVG's blijven met `object-fit: contain` volledig zichtbaar binnen de begrensde afbeeldingskaart; de informatie blijft onder de afbeelding. De officiële GP-starttijden voor alle 24 races van 2027 worden in **Nederlandse tijd (Europe/Amsterdam, CET/CEST)** getoond, inclusief de Las Vegas-race in Nederland op **zondag 21 november om 05:00 CET**. Tijdbron: [officiële Formule 1-publicatie van 9 december 2026](https://www.formula1.com/en/latest/article/official-grand-prix-start-times-for-2027-f1-season-confirmed.1rQfmyNMmlfKoSXqRXuP6G). Tijden worden in `races.race_start_at` als Nederlandse lokale DATETIME opgeslagen; bestaande tijden worden bij migratie op officiële tijd bijgewerkt.
+2. **Beheer → Resultaten:** per race een checkbox **Voorspellingsperiode afgesloten**. Deze wordt automatisch aangevinkt zodra de eerste dag van het raceweekend begint (00:00 Europe/Amsterdam), of zodra een eerdere reeds bestaande deadline is verstreken. Een administrator kan hem handmatig aan- of uitzetten. De knop **Automatische sluiting herstellen** verwijdert de handmatige override (opslag `NULL`); de status wordt dan opnieuw automatisch berekend. Acties gebruiken adminrechten, CSRF-controle, vergrendelde racerecords en auditregistratie.
+3. **Voorspellen:** alleen de eerste race op rondevolgorde waarvan de voorspellingen niet zijn afgesloten verschijnt. Opgeslagen voorspellingen zijn nog te wijzigen zolang die race openstaat; direct gefabriceerde POST-verzoeken voor andere races worden geblokkeerd. De server controleert ook bij opslaan (in een transactie) of de betreffende race nog steeds de eerstvolgende open race is.
+4. **Ranglijsten:** goud/zilver/brons-emoji voor positie 1, 2 en 3, gevolgd door vetgedrukte bijbehorende rijgegevens. Toegepast in seizoenranglijst, vorige-seizoenstand op Home, historische WDC/WCC-standen, constructeurstand in Beheer en laatste-GP-deelnemersrangschikking. Andere posities blijven numeriek. Medailles hebben toegankelijke labels.
 
-## Upgrade vanaf versie 14
+## Upgrade vanaf v15 (bewaar de gebruikersgegevens!)
 
-1. Maak een back-up van de productiedatabase en de bestaande publieke en private bestanden.
-2. Upload uitsluitend de inhoud van `f1.baan8.nl/` naar de bestaande documentroot van `https://f1.baan8.nl`, inclusief het nieuwe `calendar.php`, en vervang de bestaande PHP, CSS en includes.
-3. **Bewaar** je bestaande `../f1_hidden/config.php`, gebruikersuploads, sessies, logs en gegevens. `f1_hidden` staat naast de publieke map en niet eronder.
-4. **Geen SQL-migratie nodig** voor de upgrade. Draai `f1_hidden/database/install_complete.sql` **niet** op productie; het bestand begint met `DROP DATABASE IF EXISTS db_f1` en vernietigt bestaande gegevens.
-5. Vernieuw eventuele browser-/servercache. Open Home, Kalender en (ingelogd) Voorspellen/Deelnemers om de weergave en toegang te controleren.
+1. Maak een back-up van de hele publieke site en de productiedatabase `db_f1` en de private map `f1_hidden`.
+2. **Voer één keer** `f1_hidden/database/upgrade_v15_to_v16.sql` uit op de **bestaande** `db_f1` (met de juiste database geselecteerd). Hierdoor ontstaat één nieuwe nullable kolom `races.prediction_closed_override` en worden de 24 officiële GP-starttijden ingevuld. De bestaande voorspellingen, scores, historie en gebruikers blijven onaangetast.
+3. Upload de **inhoud** van `f1.baan8.nl/` naar de bestaande documentroot; behoud de bestaande `../f1_hidden/config.php`, uploads, logs, sessies en eventuele hostingspecifieke configuratie. De publieke map en `f1_hidden` moeten naast elkaar staan, niet in elkaar.
+4. Vernieuw eventuele PHP-opcache en browsercache. Test Kalender, Beheer → Resultaten (aan/uit/reset), Voorspellen met normale gebruiker, Home, Ranglijst en Historie.
 
-## Teststatus en beperkingen
+**Nooit** `f1_hidden/database/install_complete.sql` uitvoeren op een bestaande productie-installatie: dat script begint met `DROP DATABASE IF EXISTS db_f1` en wist de bestaande gegevens. Het is alleen bestemd voor een nieuwe, lege installatie. De v16-upgrade gebruikt uitsluitend `upgrade_v15_to_v16.sql`.
 
-- `node tests/v15_ui_test.js` controleert de pagina-opbouw, navigatie, filtering, afbeeldingen en scoreweergave. `node --check f1.baan8.nl/assets/app.js` controleert JavaScript-syntaxis.
-- De v14 UI-test (met de oude kalender als startpagina) staat ter documentatie in `tests/archive` en is door de nieuwe paginaverdeling niet meer van toepassing.
-- `tests/logic_tests.php` bevat de bestaande tests voor scores, deadlines en validaties, uit te voeren met PHP 8.1+ en mbstring. PHP en een MySQL-testdatabase zijn in deze ontwikkelomgeving niet aanwezig; integratietests en live deployment op Cloud86 zijn **niet** uitgevoerd.
-- De puntentotalen lezen `participant_scores`, zoals berekend door de bestaande admin-resultatenverwerking. Indien na het invoeren van uitslagen scores ontbreken, gebruik in het beheerscherm de bestaande functie **Alle deelnemerspunten opnieuw berekenen**. Er worden geen uitslagen of scores verzonnen.
-- De circuitafbeeldingen worden zoals in v14 vanaf de externe f1db CDN geladen; bij een laadfout verschijnt een standaardafbeelding.
+## Testen en beperkingen
+
+- `node tests/v15_ui_test.js`, `node tests/v16_regression.js`, `node --check f1.baan8.nl/assets/app.js` en afzonderlijke controle van alle 24 tijdzoneconversies geslaagd.
+- `php tests/logic_tests.php` test ook handmatige en automatische sluiting en de exclusieve eerstvolgende race, maar vereist PHP 8.1+ en mbstring. Een PHP-executable en MySQL-server zijn niet aanwezig in deze ontwikkelomgeving. Live PHP/MySQL-integratie en deployment naar Cloud86 zijn niet uitgevoerd.
+- De raceafbeeldingen komen nog steeds van de externe F1DB CDN. Bij niet-beschikbaarheid wordt de meegeleverde placeholder getoond. De site vereist netwerktoegang tot de CDN voor de echte afbeeldingen.

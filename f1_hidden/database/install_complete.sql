@@ -14,7 +14,7 @@ CREATE TABLE drivers(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,driver_ref VARCH
 CREATE TABLE driver_season_entries(season SMALLINT UNSIGNED NOT NULL,driver_id INT UNSIGNED NOT NULL,team_id INT UNSIGNED NOT NULL,PRIMARY KEY(season,driver_id),FOREIGN KEY(driver_id) REFERENCES drivers(id),FOREIGN KEY(team_id) REFERENCES teams(id));
 CREATE TABLE driver_season_numbers(season SMALLINT UNSIGNED NOT NULL,driver_ref VARCHAR(100) NOT NULL,car_number TINYINT UNSIGNED NOT NULL,is_champion_number TINYINT(1) NOT NULL DEFAULT 0,note VARCHAR(255),PRIMARY KEY(season,driver_ref));
 CREATE TABLE seasons(season SMALLINT UNSIGNED PRIMARY KEY,status ENUM('historical','current','future') NOT NULL,driver_champion VARCHAR(170),constructor_champion VARCHAR(170),source_url VARCHAR(500));
-CREATE TABLE races(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,season SMALLINT UNSIGNED NOT NULL,round_number TINYINT UNSIGNED NOT NULL,country VARCHAR(100) NOT NULL,grand_prix_name VARCHAR(170) NOT NULL,circuit_name VARCHAR(170) NOT NULL,weekend_start DATE NOT NULL,weekend_end DATE NOT NULL,race_start_at DATETIME NULL,prediction_deadline_at DATETIME NOT NULL,fp1_start_at DATETIME NULL,deadline_override_at DATETIME NULL,is_sprint TINYINT(1) NOT NULL DEFAULT 0,UNIQUE(season,round_number),FOREIGN KEY(season) REFERENCES seasons(season));
+CREATE TABLE races(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,season SMALLINT UNSIGNED NOT NULL,round_number TINYINT UNSIGNED NOT NULL,country VARCHAR(100) NOT NULL,grand_prix_name VARCHAR(170) NOT NULL,circuit_name VARCHAR(170) NOT NULL,weekend_start DATE NOT NULL,weekend_end DATE NOT NULL,race_start_at DATETIME NULL,prediction_deadline_at DATETIME NOT NULL,fp1_start_at DATETIME NULL,deadline_override_at DATETIME NULL,prediction_closed_override TINYINT(1) NULL DEFAULT NULL,is_sprint TINYINT(1) NOT NULL DEFAULT 0,UNIQUE(season,round_number),FOREIGN KEY(season) REFERENCES seasons(season));
 CREATE TABLE race_results(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,race_id INT UNSIGNED NOT NULL,event_type ENUM('sprint_qualifying','sprint','qualifying','race') NOT NULL,driver_id INT UNSIGNED NOT NULL,finish_position TINYINT UNSIGNED NULL,status ENUM('classified','dns','dnf','dsq','na') NOT NULL DEFAULT 'na',UNIQUE(race_id,event_type,driver_id),UNIQUE(race_id,event_type,finish_position),FOREIGN KEY(race_id) REFERENCES races(id) ON DELETE CASCADE,FOREIGN KEY(driver_id) REFERENCES drivers(id));
 CREATE TABLE team_event_results(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,race_id INT UNSIGNED NOT NULL,event_type ENUM('sprint','race') NOT NULL,team_id INT UNSIGNED NOT NULL,position TINYINT UNSIGNED NOT NULL,points DECIMAL(8,2),UNIQUE(race_id,event_type,team_id),UNIQUE(race_id,event_type,position),FOREIGN KEY(race_id) REFERENCES races(id) ON DELETE CASCADE,FOREIGN KEY(team_id) REFERENCES teams(id));
 CREATE TABLE predictions(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,race_id INT UNSIGNED NOT NULL,created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,UNIQUE(user_id,race_id),FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,FOREIGN KEY(race_id) REFERENCES races(id) ON DELETE CASCADE);
@@ -2935,3 +2935,31 @@ INSERT INTO source_catalog(dataset_name,coverage,source_url,retrieved_on,notes) 
 INSERT INTO source_catalog(dataset_name,coverage,source_url,retrieved_on,notes) VALUES('Startnummers','Max Verstappen en Lando Norris inclusief kampioensnummer 1','https://www.formula1.com/en/latest/article/all-the-2026-f1-driver-numbers-confirmed-in-full.5rh7o9mPntG7NerzVk9onc','2026-12-11','Max: 33 vóór titel, 1 in titelverdedigingsjaren, 3 in 2026; Lando: 1 in 2026.');
 INSERT INTO data_sync_log(sync_type,status,records_written,message,finished_at) VALUES('complete_install','success',2440,'Historische, huidige en toekomstige applicatiedata in install_complete.sql opgenomen.',NOW());
 SET FOREIGN_KEY_CHECKS=1;
+
+-- Officiële GP-starttijden 2027, omgerekend naar Europe/Amsterdam (CET/CEST).
+UPDATE races SET race_start_at = CASE round_number
+  WHEN 1 THEN '2027-03-14 16:00:00'
+  WHEN 2 THEN '2027-03-21 19:00:00'
+  WHEN 3 THEN '2027-04-04 07:00:00'
+  WHEN 4 THEN '2027-04-11 08:00:00'
+  WHEN 5 THEN '2027-04-18 09:00:00'
+  WHEN 6 THEN '2027-05-02 22:00:00'
+  WHEN 7 THEN '2027-05-23 21:00:00'
+  WHEN 8 THEN '2027-06-06 15:00:00'
+  WHEN 9 THEN '2027-06-20 16:00:00'
+  WHEN 10 THEN '2027-07-04 16:00:00'
+  WHEN 11 THEN '2027-07-11 15:00:00'
+  WHEN 12 THEN '2027-07-25 15:00:00'
+  WHEN 13 THEN '2027-08-01 15:00:00'
+  WHEN 14 THEN '2027-09-05 15:00:00'
+  WHEN 15 THEN '2027-09-12 15:00:00'
+  WHEN 16 THEN '2027-09-26 13:00:00'
+  WHEN 17 THEN '2027-10-03 14:00:00'
+  WHEN 18 THEN '2027-10-10 14:00:00'
+  WHEN 19 THEN '2027-10-24 22:00:00'
+  WHEN 20 THEN '2027-10-31 21:00:00'
+  WHEN 21 THEN '2027-11-07 18:00:00'
+  WHEN 22 THEN '2027-11-21 05:00:00'
+  WHEN 23 THEN '2027-12-05 17:00:00'
+  WHEN 24 THEN '2027-12-12 14:00:00'
+  ELSE race_start_at END WHERE season=2027;

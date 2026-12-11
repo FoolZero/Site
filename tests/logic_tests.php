@@ -18,6 +18,23 @@ check(!race_locked(['prediction_deadline_at'=>'2099-01-01 00:00:00','fp1_start_a
 check(race_locked(['prediction_deadline_at'=>'2099-01-01 00:00:00','fp1_start_at'=>'2000-01-01 12:00:00']),'past FP1 closed');
 check(!race_locked(['prediction_deadline_at'=>'2000-01-01 00:00:00','fp1_start_at'=>'2000-01-02 12:00:00','deadline_override_at'=>'2099-01-01 00:00:00']),'override reopens');
 check(race_locked(['prediction_deadline_at'=>'2099-01-01 00:00:00','fp1_start_at'=>'2099-01-02 12:00:00','deadline_override_at'=>'2000-01-01 00:00:00']),'override closes early');
+$autoclose=['weekend_start'=>'2027-03-12','prediction_deadline_at'=>'2027-03-13 12:00:00'];
+check(!race_locked($autoclose,new DateTimeImmutable('2027-03-11 23:59:59')),'open before race weekend');
+check(race_locked($autoclose,new DateTimeImmutable('2027-03-12 00:00:00')),'automatically closed at weekend start');
+check(!race_locked($autoclose+['prediction_closed_override'=>0],new DateTimeImmutable('2027-03-13 10:00:00')),'admin unchecks after weekend started');
+check(race_locked($autoclose+['prediction_closed_override'=>1],new DateTimeImmutable('2027-03-11 10:00:00')),'admin checks before weekend starts');
+check(race_locked($autoclose+['prediction_closed_override'=>null],new DateTimeImmutable('2027-03-12 01:00:00')),'auto resumed via NULL');
+$predictionRaces=[
+    ['id'=>1,'weekend_start'=>'2027-03-12','prediction_deadline_at'=>'2027-03-12 10:00:00'],
+    ['id'=>2,'weekend_start'=>'2027-03-19','prediction_deadline_at'=>'2027-03-19 10:00:00'],
+    ['id'=>3,'weekend_start'=>'2027-04-02','prediction_deadline_at'=>'2027-04-02 10:00:00']
+];
+check((int)next_predictable_race($predictionRaces,new DateTimeImmutable('2027-03-11'))['id']===1,'only first open race');
+check((int)next_predictable_race($predictionRaces,new DateTimeImmutable('2027-03-12'))['id']===2,'next open race after weekend starts');
+check((int)next_predictable_race($predictionRaces,new DateTimeImmutable('2027-03-20'))['id']===3,'skip all closed races');
+check(next_predictable_race($predictionRaces,new DateTimeImmutable('2027-04-03'))===null,'no predictions after final race starts');
+check(str_contains(ranking_position(1),'🥇') && str_contains(ranking_position(2),'🥈') && str_contains(ranking_position(3),'🥉'),'podium medal icons');
+check(ranking_position(4)==='4','other ranks remain numeric');
 check(array_sum(F1_RACE_POINTS)===101,'GP scale');
 check(array_sum(F1_SPRINT_POINTS)===36,'Sprint scale');
 check(driver_prediction_points([1=>101,2=>102,3=>103],[1=>101,2=>102,3=>103])===9,'three exact positions must score 9');

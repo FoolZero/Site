@@ -17,6 +17,7 @@ require __DIR__.'/includes/header.php'; ?>
 <h2><?=e($r['country'])?></h2><p><?=e($r['grand_prix_name'])?><br><span class="muted"><?=e($r['circuit_name'])?></span></p>
 <p><strong><?=e((new DateTimeImmutable($r['weekend_start']))->format('d'))?>–<?=e((new DateTimeImmutable($r['weekend_end']))->format('d M Y'))?></strong></p>
 <?php if($r['is_sprint']):?><span class="badge amber">Sprint</span><?php endif;?>
+<?php if($start=race_start_in_netherlands($r)):?><p class="race-start"><strong>Start race:</strong> <time datetime="<?=e((new DateTimeImmutable($r['race_start_at'],new DateTimeZone('Europe/Amsterdam')))->format(DateTimeInterface::ATOM))?>"><?=e($start)?></time> <span class="muted">(Nederlandse tijd)</span></p><?php else:?><p class="race-start muted">Starttijd nog niet bevestigd</p><?php endif;?>
 <?php if(race_locked($r)):?><span class="badge red">Voorspellen gesloten</span><?php else:?><span class="badge green">Voorspellen open</span><?php endif; ?>
 </div></article><?php endforeach; ?>
 </div></section>

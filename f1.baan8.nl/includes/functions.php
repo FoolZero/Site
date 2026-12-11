@@ -37,7 +37,39 @@ function audit(PDO $pdo, string $action, string $entity, ?int $entityId, array $
 function prediction_cutoff(array $race): string {
     return (string)(($race['deadline_override_at'] ?? null) ?: ($race['fp1_start_at'] ?? null) ?: $race['prediction_deadline_at']);
 }
-function race_locked(array $race): bool { return new DateTimeImmutable('now') >= new DateTimeImmutable(prediction_cutoff($race)); }
+/**
+ * Automatic lock takes effect at the start of the race weekend (Europe/Amsterdam),
+ * or at an earlier configured prediction deadline/FP1.
+ * A nullable admin checkbox override always takes precedence.
+ */
+function race_automatic_closed(array $race, ?DateTimeImmutable $now=null): bool {
+    $now ??= new DateTimeImmutable('now');
+    if (!empty($race['weekend_start']) && $now >= new DateTimeImmutable($race['weekend_start'].' 00:00:00')) return true;
+    return $now >= new DateTimeImmutable(prediction_cutoff($race));
+}
+function race_locked(array $race, ?DateTimeImmutable $now=null): bool {
+    if (array_key_exists('prediction_closed_override',$race) && $race['prediction_closed_override'] !== null) {
+        return (bool)$race['prediction_closed_override'];
+    }
+    return race_automatic_closed($race,$now);
+}
+/** Only the earliest open race may be edited or saved, even via direct POST. */
+function next_predictable_race(array $races, ?DateTimeImmutable $now=null): ?array {
+    foreach ($races as $race) if (!race_locked($race,$now)) return $race;
+    return null;
+}
+/** Render accessible medal for a podium position, numeric positions otherwise. */
+function ranking_position(int $position): string {
+    $medals=[1=>'🥇',2=>'🥈',3=>'🥉'];
+    if (!isset($medals[$position])) return e((string)$position);
+    return '<span class="rank-medal" role="img" aria-label="Plaats '.$position.'">'.$medals[$position].'</span>';
+}
+/** race_start_at is saved as a local Europe/Amsterdam DATETIME. */
+function race_start_in_netherlands(array $race): ?string {
+    if (empty($race['race_start_at'])) return null;
+    $time=new DateTimeImmutable($race['race_start_at'],new DateTimeZone('Europe/Amsterdam'));
+    return $time->format('d-m-Y H:i').' '.$time->format('T');
+}
 /** The upcoming calendar race is based on its actual weekend, not on the FP1 prediction lock. */
 function next_calendar_race(array $races, ?DateTimeImmutable $now=null): ?array {
     $now ??= new DateTimeImmutable('now');
@@ -55,6 +87,9 @@ function upcoming_calendar_races(array $races, ?DateTimeImmutable $now=null): ar
     ));
 }
 function prediction_cutoff_label(array $race): string {
+    if (array_key_exists('prediction_closed_override',$race) && $race['prediction_closed_override'] !== null) {
+        return (bool)$race['prediction_closed_override']?'Handmatig afgesloten (administrator)':'Handmatig geopend (administrator)';
+    }
     if(!empty($race['deadline_override_at'])) return 'Afwijkende deadline (administrator)';
     if(!empty($race['fp1_start_at'])) return 'Start eerste vrije training (FP1)';
     return 'Voorlopige deadline (FP1-tijd nog niet bevestigd)';

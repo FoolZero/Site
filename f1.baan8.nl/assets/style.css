@@ -132,3 +132,14 @@ main a.action-link:hover,main a.action-link:focus-visible{
 /* Latest GP: correct picks in the participants overview are highlighted too. */
 .participant-card td.prediction-exact{background:#12452b;color:#c4ffda;box-shadow:inset 4px 0 #38c172;font-weight:800}
 .participant-card td.prediction-top-three{background:#19543b;color:#d4ffe2;box-shadow:inset 4px 0 #83e6a6;font-weight:800}
+
+/* V16: circuit layout remains entirely visible within its own framed image area. */
+#raceGrid .race-card .circuit-hero{box-sizing:border-box;padding:1rem;min-width:0}
+#raceGrid .race-card .circuit-hero img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;padding:0;flex:0 1 auto}
+#raceGrid .race-card .race-start{margin:.8rem 0 .4rem;font-variant-numeric:tabular-nums}
+.closure-form{max-width:100%}
+.closure-checkbox{display:flex;align-items:center;gap:.8rem;font-size:1.1rem;cursor:pointer}
+.closure-checkbox input[type="checkbox"]{width:1.3rem;height:1.3rem;flex:0 0 auto;accent-color:#ffd167}
+.podium-row td,.podium-row td strong{font-weight:850}
+.rank-medal{display:inline-block;font-size:1.55rem;line-height:1.1;vertical-align:middle;white-space:nowrap}
+.podium-card,.podium-card h3,.podium-card .badge{font-weight:850}

@@ -16,10 +16,10 @@ require __DIR__ . '/includes/header.php';
 </section>
 <section class="section grid">
   <article class="card"><h2>WDC · Coureurs</h2><div class="table-wrap"><table><thead><tr><th>Pos</th><th>Coureur</th><th>Nr.</th><th>Nationaliteit</th><th>Team</th><th>Punten</th></tr></thead><tbody>
-  <?php foreach($ds as $r): ?><tr><td><?=e((string)$r['position'])?></td><td><?=e($r['driver_name'])?></td><td><?=isset($r['historic_number']) ? e((string)$r['historic_number']) : '–'?></td><td><?=e($r['nationality'])?></td><td><span class="team-name" style="--team-color:<?=e(f1_team_color($r['team_name']))?>"><?=e($r['team_name'])?></span></td><td><?=e(f1_points($r['points']))?></td></tr><?php endforeach; ?>
+  <?php foreach($ds as $r): ?><tr class="<?=((int)$r['position']<=3)?'podium-row':''?>"><td><?=ranking_position((int)$r['position'])?></td><td><?=e($r['driver_name'])?></td><td><?=isset($r['historic_number']) ? e((string)$r['historic_number']) : '–'?></td><td><?=e($r['nationality'])?></td><td><span class="team-name" style="--team-color:<?=e(f1_team_color($r['team_name']))?>"><?=e($r['team_name'])?></span></td><td><?=e(f1_points($r['points']))?></td></tr><?php endforeach; ?>
   </tbody></table></div></article>
   <article class="card"><h2>WCC · Constructeurs</h2><?php if($year<1958): ?><p class="muted">Het constructeurskampioenschap bestaat sinds 1958.</p><?php else: ?><div class="table-wrap"><table><thead><tr><th>Pos</th><th>Constructeur</th><th>Punten</th></tr></thead><tbody>
-  <?php foreach($cs as $r): ?><tr><td><?=e((string)$r['position'])?></td><td><span class="team-name" style="--team-color:<?=e(f1_team_color($r['constructor_name']))?>"><?=e($r['constructor_name'])?></span></td><td><?=e(f1_points($r['points']))?></td></tr><?php endforeach; ?>
+  <?php foreach($cs as $r): ?><tr class="<?=((int)$r['position']<=3)?'podium-row':''?>"><td><?=ranking_position((int)$r['position'])?></td><td><span class="team-name" style="--team-color:<?=e(f1_team_color($r['constructor_name']))?>"><?=e($r['constructor_name'])?></span></td><td><?=e(f1_points($r['points']))?></td></tr><?php endforeach; ?>
   </tbody></table></div><?php endif; ?></article>
 </section>
 <p class="muted section">Historische startnummers: vanaf 2014 zijn vaste seizoensnummers beschikbaar, inclusief nummer 1 bij de regerend wereldkampioen. Vóór 2014 wisselden startnummers vaak per race; bij ontbrekende betrouwbare seizoensnummers staat een streepje (–). Hele punten worden zonder decimalen getoond, halve en andere fracties met de exacte waarde.</p>

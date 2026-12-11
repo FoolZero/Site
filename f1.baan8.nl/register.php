@@ -71,6 +71,6 @@ require __DIR__ . '/includes/header.php';
   <label for="email">E-mailadres</label><input id="email" name="email" type="email" maxlength="190" required autocomplete="email" value="<?=e(post('email'))?>">
   <div style="position:absolute;left:-10000px" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
   <p><button type="submit">Bevestigingsmail aanvragen</button></p>
-  <p>Al een account? <a href="login.php">Log in</a>.</p>
+  <p>Al een account? <a class="action-link" href="login.php">Log in</a>.</p>
 </form>
 <?php require __DIR__ . '/includes/footer.php'; ?>

@@ -25,6 +25,54 @@ function f1_points(string|int|float|null $points): string {
     return rtrim(rtrim($raw, '0'), ',');
 }
 
+/** Herkenbare constructeurskleuren voor de WDC- en WCC-historie.
+ * De motoraanduiding achter de teamnaam verandert de kleur niet.
+ * Voor vroege/kleine teams zonder betrouwbare herkenbare kleur blijft de tekst neutraal.
+ * Dit is een kleur per team/merk, geen reconstructie van iedere historische livery.
+ */
+function f1_team_color(?string $team): string {
+    $name = strtolower(trim((string)$team));
+    if ($name === '') return '#c6d4e4';
+    // Alias-prefixes dekken historische motor- en sponsorvarianten af.
+    $colors = [
+        'red bull racing'=>'#86aeff', 'red bull '=>'#86aeff', 'rbr '=>'#86aeff',
+        'rb honda'=>'#80a8ff', 'racing bulls'=>'#80a8ff', 'scuderia toro rosso'=>'#7d9cf8',
+        'toro rosso'=>'#7d9cf8', 'str '=>'#7d9cf8', 'alphatauri'=>'#a9beea',
+        'mclaren'=>'#ffab57', 'mercedes'=>'#64e0d0',
+        'ferrari'=>'#ff626d', 'williams'=>'#70bfff', 'frank williams'=>'#70bfff',
+        'aston martin'=>'#73ddb1', 'alpine'=>'#ffabd3', 'renault'=>'#ffe175',
+        'haas'=>'#dbe1e8', 'audi'=>'#ff6c88', 'cadillac'=>'#dce4eb',
+        'sauber'=>'#a7e06f', 'kick sauber'=>'#a7ed74', 'bmw sauber'=>'#d7e5f3',
+        'alfa romeo'=>'#ec6d75', 'brawn'=>'#aef37a', 'force india'=>'#f3ac62',
+        'racing point'=>'#ffb4d7', 'bar '=>'#c8e1e8', 'honda'=>'#ebf3f5',
+        'toyota'=>'#ff7e86', 'jaguar'=>'#67d8a0', 'lotus'=>'#ffe178',
+        'team lotus'=>'#ffe178', 'caterham'=>'#69d6a7', 'marussia'=>'#fa777e',
+        'manor'=>'#f1a9aa', 'mrt '=>'#f1a9aa', 'virgin'=>'#ef8790',
+        'minardi'=>'#8baff3', 'benetton'=>'#a9e672', 'brabham'=>'#d9e6fa',
+        'brm'=>'#8cd6a2', 'cooper'=>'#9bdc89', 'vanwall'=>'#6ad7a3',
+        'tyrrell'=>'#8cc9ff', 'ligier'=>'#95b9ff', 'matra'=>'#8daaff',
+        'jordan'=>'#ffdf65', 'stewart'=>'#e8e8f3', 'arrows'=>'#e3e6ea',
+        'footwork'=>'#d5dce7', 'prost'=>'#9bbbff', 'march'=>'#f3a2a7',
+        'leyton house'=>'#82e7d9', 'wolf'=>'#d6bde8', 'shadow'=>'#ece0a1',
+        'porsche'=>'#f3b0b0', 'maserati'=>'#8eb5ec', 'lancia'=>'#b5c9e8',
+        'talbot-lago'=>'#abd7f5', 'gordini'=>'#8dc3fc', 'simca-gordini'=>'#8dc3fc',
+        'fittipaldi'=>'#f2e8b3', 'toleman'=>'#a5cdf1', 'super aguri'=>'#e9f0f6',
+        'spyker'=>'#ffad64', 'hrt '=>'#e7e7ec', 'osella'=>'#b0c8ef',
+        'ensign'=>'#f0c98c', 'surtees'=>'#a4c9f9', 'hesketh'=>'#e8d2f3',
+        'zakspeed'=>'#f2b4b7', 'ags '=>'#dbe2eb', 'ats '=>'#eacb88',
+        'lola'=>'#a7caff', 'larrousse'=>'#c3b8ee', 'dallara'=>'#eed5a4',
+        'onyx'=>'#9ad9d3', 'rial'=>'#aecbdf', 'eagle'=>'#b9ddff',
+        'iso marlboro'=>'#fb9da4', 'connaught'=>'#a3d2b0',
+        'brp brm'=>'#8cd6a2', 'hill ford'=>'#eadbe8', 'mf1'=>'#b5c9e6',
+        'parnelli'=>'#acc5e8', 'penske'=>'#f1e5b6', 'theodore'=>'#b9c6e4',
+        'venturi'=>'#bee4cd', 'tecno'=>'#b5c9e8',
+    ];
+    foreach ($colors as $prefix => $color) {
+        if ($name === rtrim($prefix) || str_starts_with($name, $prefix)) return $color;
+    }
+    return '#c6d4e4';
+}
+
 /** 2027 circuitkaartjes: afbeeldingsbestanden onder CC BY 4.0 van f1db/f1db. */
 function circuit_image(int $round): string {
     $names = [

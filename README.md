@@ -1,6 +1,21 @@
-# F1 Voorspellingen 2027 — volledige website v9
+# F1 Voorspellingen 2027 — volledige website v10
 
 Gebaseerd op het complete v8-installatiepakket. De donkerblauwe/rode vormgeving is behouden. Alle bestaande onderdelen (voorspellingen, uitslagen, scores, gebruikersbeheer, profiel, SMTP, historie en het beheerchangelog) zijn aanwezig.
+
+## Nieuw in v10: knoppen en historie in teamkleuren
+
+- Het **Beheer** heeft vier brede, leesbare, identiek opgemaakte knoppen voor **Resultaten**, **Gebruikers**, **Externe data & e-mail** en **Changelog**. De geopende tab is rood gemarkeerd, met eenzelfde vormgeving in de gehele website.
+- Ook de hoofdnavigatie en veelgebruikte accountlinks ogen nu als knoppen met voldoende contrast en zichtbare toetsenbordfocus. De mobiele navigatie klapt uit als een goed leesbaar menu; het actieve onderdeel is herkenbaar.
+- In **Historie** worden de namen in zowel WDC (teamkolom) als WCC (constructeurkolom) met herkenbare teamkleuren en een gekleurde zijlijn weergegeven. Historische motor- en sponsorvarianten gebruiken de kleur van het betreffende team. Bij oude of niet-herkenbare teams wordt een neutrale kleur gebruikt, zodat de naam altijd leesbaar blijft. De kleuren zijn herkenningskleuren; ze zijn niet bedoeld als precieze historische kleurstelling per seizoen.
+- **De database, rollen, historische resultaten en gevoelige directory blijven ongewijzigd.** De kleurlogica gebruikt uitsluitend de bestaande teamnamen; er is geen SQL-migratie nodig.
+
+### Upgrade vanaf v9 (zonder gegevensverlies)
+
+1. Maak een back-up van de bestaande site, `db_f1` en `f1_hidden`.
+2. Vervang uitsluitend de bestanden in `f1_site/` door die uit dit v10-pakket, of upload deze bovenop de bestaande publieke bestanden.
+3. **Importeer geen `install_complete.sql` bij een bestaande installatie**: dat is een destructief script voor nieuwe installaties. Laat `f1_hidden/config.php` en de bestaande database staan.
+4. Vernieuw eventuele browsercache van `assets/style.css`, zodat de nieuwe knoppen direct zichtbaar zijn.
+5. Controleer de vier beheertabs en zowel de WDC- als WCC-tabel voor een paar seizoenen.
 
 ## Nieuw in v9
 

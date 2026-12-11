@@ -21,13 +21,18 @@ function race_podiums(PDO $pdo, int $raceId): array {
     return $podiums;
 }
 
-/** No winner is announced until there is at least one participant with a prediction and scored results. */
-function race_prediction_winners(PDO $pdo, int $raceId): array {
+/** Every participant with a prediction for this GP; show zero-point entries too. */
+function race_prediction_rankings(PDO $pdo, int $raceId): array {
     $q=$pdo->prepare('SELECT u.id,u.username,u.display_name,u.avatar_filename,p.id AS prediction_id,COALESCE(SUM(s.points),0) AS points,COUNT(s.id) AS scored_events FROM predictions p JOIN users u ON u.id=p.user_id AND u.is_active=1 LEFT JOIN participant_scores s ON s.user_id=p.user_id AND s.race_id=p.race_id WHERE p.race_id=? GROUP BY p.id,u.id ORDER BY points DESC,u.username,u.id');
-    $q->execute([$raceId]);$rows=array_values(array_filter($q->fetchAll(),static fn($p)=>(int)$p['scored_events']>0));
+    $q->execute([$raceId]);
+    return $q->fetchAll();
+}
+/** Winners require at least one calculated event score, including genuine zero-point results. */
+function race_prediction_winners(PDO $pdo, int $raceId): array {
+    $rows=array_values(array_filter(race_prediction_rankings($pdo,$raceId),static fn(array $p):bool=>(int)$p['scored_events']>0));
     if(!$rows)return [];
-    $max=(int)$rows[0]['points'];
-    return array_values(array_filter($rows,static fn($p)=>(int)$p['points']===$max));
+    $max=max(array_map(static fn(array $p):int=>(int)$p['points'],$rows));
+    return array_values(array_filter($rows,static fn(array $p):bool=>(int)$p['points']===$max));
 }
 
 function prediction_choices(PDO $pdo, int $predictionId): array {

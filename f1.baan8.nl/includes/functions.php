@@ -47,6 +47,13 @@ function next_calendar_race(array $races, ?DateTimeImmutable $now=null): ?array 
     }
     return null;
 }
+/** Keep only races whose weekend has not yet ended in the configured timezone. */
+function upcoming_calendar_races(array $races, ?DateTimeImmutable $now=null): array {
+    $now ??= new DateTimeImmutable('now');
+    return array_values(array_filter($races,static fn(array $race):bool=>
+        new DateTimeImmutable($race['weekend_end'].' 23:59:59') >= $now
+    ));
+}
 function prediction_cutoff_label(array $race): string {
     if(!empty($race['deadline_override_at'])) return 'Afwijkende deadline (administrator)';
     if(!empty($race['fp1_start_at'])) return 'Start eerste vrije training (FP1)';

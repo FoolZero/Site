@@ -1,7 +1,7 @@
 <?php require __DIR__.'/includes/bootstrap.php';require_login();
 require_once __DIR__.'/includes/prediction_recap.php';
 $recapRace=latest_result_race($pdo);
-if($recapRace){$recapPodiums=race_podiums($pdo,(int)$recapRace['id']);$recapWinners=race_prediction_winners($pdo,(int)$recapRace['id']);}
+if($recapRace){$recapPodiums=race_podiums($pdo,(int)$recapRace['id']);$recapRankings=race_prediction_rankings($pdo,(int)$recapRace['id']);}
 $allRaces=$pdo->query('SELECT * FROM races WHERE season=2027 ORDER BY round_number')->fetchAll();
 $races=array_values(array_filter($allRaces,static fn(array $r):bool=>!race_locked($r)));
 if(!$races){

@@ -1,69 +1,39 @@
-# F1 Voorspellingen 2027 — volledige website v10
+# F1 Voorspellingen 2027 – versie 11 (upgrade vanaf v10)
 
-Gebaseerd op het complete v8-installatiepakket. De donkerblauwe/rode vormgeving is behouden. Alle bestaande onderdelen (voorspellingen, uitslagen, scores, gebruikersbeheer, profiel, SMTP, historie en het beheerchangelog) zijn aanwezig.
+Deze uitgave behoudt de layout en de functionaliteit van versie 10. De map `f1_site` is de webroot; `f1_hidden` staat er **naast**, buiten de webroot.
 
-## Nieuw in v10: knoppen en historie in teamkleuren
+## Wijzigingen
 
-- Het **Beheer** heeft vier brede, leesbare, identiek opgemaakte knoppen voor **Resultaten**, **Gebruikers**, **Externe data & e-mail** en **Changelog**. De geopende tab is rood gemarkeerd, met eenzelfde vormgeving in de gehele website.
-- Ook de hoofdnavigatie en veelgebruikte accountlinks ogen nu als knoppen met voldoende contrast en zichtbare toetsenbordfocus. De mobiele navigatie klapt uit als een goed leesbaar menu; het actieve onderdeel is herkenbaar.
-- In **Historie** worden de namen in zowel WDC (teamkolom) als WCC (constructeurkolom) met herkenbare teamkleuren en een gekleurde zijlijn weergegeven. Historische motor- en sponsorvarianten gebruiken de kleur van het betreffende team. Bij oude of niet-herkenbare teams wordt een neutrale kleur gebruikt, zodat de naam altijd leesbaar blijft. De kleuren zijn herkenningskleuren; ze zijn niet bedoeld als precieze historische kleurstelling per seizoen.
-- **De database, rollen, historische resultaten en gevoelige directory blijven ongewijzigd.** De kleurlogica gebruikt uitsluitend de bestaande teamnamen; er is geen SQL-migratie nodig.
+- Een voorspelling wordt gesloten zodra de eerste vrije training (FP1) begint, waarbij de app tijdstippen in `Europe/Amsterdam` uitleest (of de in `f1_hidden/config.php` geconfigureerde tijdzone). De administrator beheert per race `fp1_start_at` en een onafhankelijke `deadline_override_at` waarmee voorspellingen ook ná FP1 weer open kunnen of juist eerder sluiten. Zowel de weergave als de beveiligde opslag gebruiken dezelfde effectieve deadline. Bij opslaan wordt de racerij met `FOR UPDATE` vergrendeld zodat gelijktijdige deadlinewijzigingen niet omzeild worden.
+- Als nog geen geverifieerde FP1-tijd bekend is, blijft de *bestaande conservatieve* `prediction_deadline_at` gelden. Omdat de 2027 FP1-sessietijden nog niet zijn meegeleverd, moet de administrator deze per race invullen zodra de officiële tijden beschikbaar zijn. Een leeg override-veld gebruikt FP1, of bij onbekende FP1 de bestaande deadline.
+- Uitslagen kennen numerieke posities, DNS, DNF, DSQ en N/A. Numerieke klasseringen zijn uniek en moeten opeenvolgend beginnen bij 1; bij een ontbrekende plek wordt de hele wijziging geweigerd.
+- Bij een race en sprint worden constructorpunten automatisch opgeteld uit de resultaten van de coureurs van hun team: GP: 25–18–15–12–10–8–6–4–2–1, Sprint: 8–7–6–5–4–3–2–1. De teamrangschikking ontstaat uit punten, daarna countback van de beste finishplaatsen, en als laatste een vaste ID-volgorde voor exacte gelijke standen. Alle teams worden getoond als minstens de top drie van coureurs is ingevoerd; teamtop-3 wordt niet meer handmatig gekozen. De bestaande deelnemerspuntentelling voor teams blijft op de top drie van de berekende ranking werken. Officiële gedeelde plaatsen worden dus niet gemodelleerd, omdat de bestaande `team_event_results` voor unieke plaatsen ontworpen is.
+- In Beheer → Resultaten staat een **AI-resultaten ophalen**-knop. Vul een exacte officiële URL in, bijvoorbeeld `https://www.formula1.com/en/results/2027/races/NNNN/slug/race-result` of een resultaat-URL voor kwalificatie of sprint. De server accepteert alleen het HTTPS-domein van Formula 1 en het gekozen seizoen en onderdeel. PHP haalt de officiële HTML op; een geconfigureerd OpenAI-model converteert de tabel naar coureurs en posities. Het voorstel wordt ter beoordeling getoond in het resultatenformulier, **niet automatisch opgeslagen**. Controleer de voorgestelde uitslag en druk op de expliciete AI-bevestigingsknop of pas resultaten handmatig aan en sla handmatig op. AI kan fouten maken: een ontbrekende of onjuiste bron veroorzaakt een melding, niet een verzonnen uitslag. De bron-URL wordt na bevestiging in de administrator-changelog vastgelegd.
 
-### Upgrade vanaf v9 (zonder gegevensverlies)
+## Upgrade van v10 – behoud bestaande gegevens
 
-1. Maak een back-up van de bestaande site, `db_f1` en `f1_hidden`.
-2. Vervang uitsluitend de bestanden in `f1_site/` door die uit dit v10-pakket, of upload deze bovenop de bestaande publieke bestanden.
-3. **Importeer geen `install_complete.sql` bij een bestaande installatie**: dat is een destructief script voor nieuwe installaties. Laat `f1_hidden/config.php` en de bestaande database staan.
-4. Vernieuw eventuele browsercache van `assets/style.css`, zodat de nieuwe knoppen direct zichtbaar zijn.
-5. Controleer de vier beheertabs en zowel de WDC- als WCC-tabel voor een paar seizoenen.
+1. Maak een volledige back-up van de bestaande MySQL-database `db_f1`, de website en de verborgen map met configuratie/avatars.
+2. Importeer uitsluitend `f1_hidden/database/upgrade_v10_to_v11.sql` **eenmalig** op de bestaande database. Dit script voegt twee kolommen toe en breidt de result-status uit. Het verwijdert geen data.
+3. Vervang de publieke bestanden onder `f1_site` door de nieuwe bestanden, inclusief `includes/results.php`, `includes/ai_results.php` en de nieuwe `actions/`-bestanden.
+4. Behoud het bestaande `f1_hidden/config.php` en **voeg** er optioneel een `ai`-blok aan toe (dus niet het meegeleverde voorbeeld over je geheime instellingen kopiëren):
 
-## Nieuw in v9
-
-1. In **Historie** geven WDC- en WCC-standen hele getallen als `442` weer, halve punten als `12,5` en andere werkelijk voorkomende fracties als `12,25`. Geen overbodige `,00` of `,0`.
-2. In **Historie** staat het startnummer bij elke coureur waarvoor een betrouwbaar seizoensnummer beschikbaar is. De installatiedatabase bevat seizoenstarts vanaf 2014 inclusief de wereldkampioensuitzondering voor nummer 1. Voor 1950–2013 staat `–` wanneer geen eenduidig nummer per seizoen is vastgesteld (nummers wisselden destijds soms per race); dit voorkomt verkeerde toekenning. Bestaande 2026-nummers en de speciale reeks voor Max Verstappen (33/1/3) en Lando Norris (4/1/4) blijven verwerkt.
-3. Bezoekers krijgen nu in de navigatie en bij inloggen een knop **Registreren**. Ze kunnen een normaal, actief account aanmaken zonder beheerder. De SMTP-mail vanaf `info@baan8.nl` bevat een **eenmalige** 48 uur geldige bevestigingslink. Het wachtwoord wordt pas via die link ingesteld (minimaal 12 tekens); zonder ingesteld wachtwoord kan een nieuw account niet inloggen. Als het SMTP-verzenden mislukt, wordt de registratie teruggedraaid. Gebruikersnaam/e-mail zijn uniek, een CSRF-token en formuliercontrole worden toegepast en een eenvoudige sessielimiet/honeypot beperkt geautomatiseerde aanvragen.
-4. De kalender laat per ronde **een circuitlayout van 100 × 100 pixels** zien; via 24 specifieke SVGs van [f1db/f1db](https://github.com/f1db/f1db), versie `main`, geladen van jsDelivr. Bij geen verbinding verschijnt een duidelijke vervangende afbeelding.
-
-## Installatie (nieuw)
-
-```text
-hosting-account/
-├── f1_hidden/                # NIET toegankelijk via de webserver
-│   ├── config.php            # database en SMTP-instellingen
-│   ├── database/
-│   │   ├── install_complete.sql
-│   │   ├── upgrade_v8_to_v9.sql
-│   │   └── verify_install.sql
-│   ├── uploads/avatars/
-│   ├── logs/
-│   └── sessions/
-└── f1_site/                  # document-root van de site
-    ├── index.php
-    ├── history.php
-    ├── register.php
-    └── ...
+```php
+'ai' => [
+    'api_key' => 'JOUW_EIGEN_OPENAI_API_SLEUTEL',
+    'model' => 'gpt-4.1-mini',
+],
 ```
 
-1. Maak `db_f1` in MySQL 8 aan (als deze nog niet bestaat).
-2. Maak een back-up van eventuele bestaande gegevens voordat je een SQL-bestand importeert.
-3. Bij een nieuwe installatie: voer `mysql -u DB_GEBRUIKER -p < f1_hidden/database/install_complete.sql` uit. **Dit bestand vervangt de tabellen en is niet geschikt voor een bestaande productieomgeving.**
-4. Vul de MySQL- en Cloud86-SMTP-gegevens in `f1_hidden/config.php` in. Gebruik de echte SMTP-host, poort en versleuteling uit Cloud86; de afzender is `info@baan8.nl`.
-5. Plaats beide directories naast elkaar, zodat `f1_site/includes/bootstrap.php` de verborgen map als `../f1_hidden` kan lezen. Stel de document-root op `f1_site` in. Zorg voor schrijfrechten in de verborgen upload-, sessie- en logmappen. Gebruik HTTPS.
-6. Test of je een bevestigingsmail ontvangt bij aanmelding en of het instellen van het wachtwoord werkt. De site vereist PHP 8.1+, PDO MySQL, mbstring, fileinfo, GD en OpenSSL.
-7. Standaardadministrator bij een nieuwe installatie: `admin` / `admin`. **Wijzig het wachtwoord onmiddellijk.**
+5. Controleer onder Beheer → Resultaten voor elke race de FP1-starttijd (lokale app-tijdzone) en kies desgewenst een afwijkende sluiting. Test raceuitslag en sprintuitslag inclusief DSQ, posities zonder gaten en constructeursrangschikking. Test daarna de deelnemersranglijst. Test de AI-knop op een **afgelopen** wedstrijd met een officiële resultatenpagina, controleer de preview en sla pas na verificatie op.
 
-## Upgrade van v8 zonder verlies van gebruikers of voorspellingen
+Voor een **nieuwe installatie** is `f1_hidden/database/install_complete.sql` beschikbaar (dit script is destructief: `DROP DATABASE IF EXISTS db_f1`). **Importeer het niet op een bestaande installatie.**
 
-1. Maak een back-up van de database, de huidige PHP-bestanden en de verborgen uploadmap.
-2. Importeer **alleen** `f1_hidden/database/upgrade_v8_to_v9.sql` (voegt nummerhistorie toe/corrigeert die en herstelt `historical_driver_standings.car_number`).
-3. Vervang de bestanden in `f1_site` door de bestanden uit dit pakket. Bewaar de bestaande configuratie in `f1_hidden/config.php` en avatars.
-4. SQL is niet vereist voor de registratiepagina of SVG-miniaturen; de bestaande tabellen `users` en `account_tokens` ondersteunen deze functies al.
-5. Controleer de historische jaren 2021, 2022, 2025 en 2026; test de gebruikerregistratie en controleer op mobiel de circuitminiaturen.
+## Vereisten en opmerkingen
 
-## Circuitlayouts en licentie
+PHP 8.1+, MySQL 8, PDO MySQL; voor AI-import daarnaast `curl`, `dom`, `mbstring`, een werkende HTTPS-verbinding naar `www.formula1.com` en `api.openai.com`, een eigen OpenAI API-sleutel en bijbehorende API-kosten. De AI-knop maakt geen gebruik van een ingebouwd Copilot-account; een aparte sleutel is nodig. De sleutel staat uitsluitend onder `f1_hidden` en wordt niet naar de browser gestuurd. De officiële website kan de automatische toegang of tabelstructuur veranderen; import kan dan falen en handmatige invoer blijft beschikbaar.
 
-De 24 circuitafbeeldingen zijn SVG's uit het open-sourceproject **f1db/f1db** en worden **via jsDelivr** van de publieke GitHub-repository geladen. `f1db/f1db` is beschikbaar onder **Creative Commons Attribution 4.0 (CC BY 4.0)**. Bron: https://github.com/f1db/f1db en licentie: https://github.com/f1db/f1db/blob/main/LICENSE. De afbeeldingen zijn niet in het ZIP-bestand gekopieerd; voor weergave is toegang tot `cdn.jsdelivr.net` nodig. Circuits kunnen na een externe update van layout veranderen, omdat bronbranch `main` wordt gebruikt. De website heeft een eigen SVG-reserveafbeelding bij netwerkproblemen.
+De historie van 1950–2026, 2027-grid, gebruikers, SMTP, profielen, voorspellingen, adminrollen en de v10-vormgeving blijven behouden. SQL-data uit het oudere pakket zijn hier niet opnieuw live geverifieerd.
 
-## Teststatus
+Een onafhankelijk PHP-testscript staat in `tests/logic_tests.php`; voer het op de doelserver uit met `php tests/logic_tests.php`.
 
-Het pakket is op structuur, aantal rondes, SQL-inhoud en PHP-referenties statisch gecontroleerd. Er is in deze werkomgeving geen PHP/MySQL-runtime en geen toegang tot de externe CDN-afbeeldingen beschikbaar. De database, SMTP-verzending, afbeeldingen en de feitelijke browserweergave moeten op hosting worden getest.
+**Teststatus:** Statische structuur-, migratie- en controlechecks uitgevoerd. De uitvoeromgeving heeft geen PHP/MySQL-runtime en geen toegang tot de beschermde Cloud86-site. Voer functionele eindtests uit in een PHP/MySQL-testinstallatie vóór productie.

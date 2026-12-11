@@ -40,4 +40,6 @@ try {
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/scoring.php';
+require_once __DIR__ . '/results.php';
+require_once __DIR__ . '/ai_results.php';
 require_once __DIR__ . '/mailer.php';

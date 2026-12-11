@@ -16,6 +16,10 @@ return [
         'pass' => 'VUL_DB_WACHTWOORD_IN',
         'charset' => 'utf8mb4',
     ],
+    'ai' => [
+        'api_key' => 'VUL_OPENAI_API_SLEUTEL_IN',
+        'model' => 'gpt-4.1-mini',
+    ],
     'smtp' => [
         'host' => 'VUL_CLOUD86_SMTP_HOST_IN',
         'port' => 587,

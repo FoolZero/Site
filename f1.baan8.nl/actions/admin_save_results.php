@@ -1,1 +1,29 @@
-<?php require dirname(__DIR__).'/includes/bootstrap.php';require_admin();verify_csrf();$raceId=(int)post('race_id');$event=post('event');if(!in_array($event,['sprint_qualifying','sprint','qualifying','race'],true))exit('Ongeldig onderdeel.');$vals=$_POST['result']??[];$numeric=[];foreach($vals as $v)if(ctype_digit((string)$v)){if(in_array((int)$v,$numeric,true)){flash('error','Een numerieke eindpositie mag maar één keer voorkomen.');redirect('../admin.php?tab=results&race_id='.$raceId.'&event='.$event);}$numeric[]=(int)$v;}$teamVals=array_filter(array_map('intval',$_POST['team_result']??[]));if(count($teamVals)!==count(array_unique($teamVals))){flash('error','Een team mag maar één keer in de top 3 voorkomen.');redirect('../admin.php?tab=results&race_id='.$raceId.'&event='.$event);}$pdo->beginTransaction();try{$old=$pdo->prepare('SELECT * FROM race_results WHERE race_id=? AND event_type=?');$old->execute([$raceId,$event]);$before=$old->fetchAll();$pdo->prepare('DELETE FROM race_results WHERE race_id=? AND event_type=?')->execute([$raceId,$event]);$ins=$pdo->prepare('INSERT INTO race_results(race_id,event_type,driver_id,finish_position,status) VALUES(?,?,?,?,?)');foreach($vals as $did=>$v){$v=strtoupper((string)$v);$status=ctype_digit($v)?'classified':strtolower($v);$pos=ctype_digit($v)?(int)$v:null;if(!in_array($status,['classified','dns','dnf','na'],true))$status='na';$ins->execute([$raceId,$event,(int)$did,$pos,$status]);}if(in_array($event,['sprint','race'],true)){$pdo->prepare('DELETE FROM team_event_results WHERE race_id=? AND event_type=?')->execute([$raceId,$event]);$ti=$pdo->prepare('INSERT INTO team_event_results(race_id,event_type,team_id,position) VALUES(?,?,?,?)');foreach($teamVals as $position=>$teamId)$ti->execute([$raceId,$event,$teamId,(int)$position]);}audit($pdo,'results.update','race_results',$raceId,$before,['drivers'=>$vals,'teams'=>$teamVals]);$pdo->commit();recalculate_scores($pdo,$raceId);flash('success','Uitslag opgeslagen en punten herberekend.');}catch(Throwable $e){$pdo->rollBack();flash('error',$e->getMessage());}redirect('../admin.php?tab=results&race_id='.$raceId.'&event='.$event);
+<?php
+require dirname(__DIR__).'/includes/bootstrap.php';
+require_admin();verify_csrf();
+$raceId=(int)post('race_id');$event=post('event');
+$back='../admin.php?tab=results&race_id='.$raceId.'&event='.rawurlencode($event);
+try {
+    $q=$pdo->prepare('SELECT d.id FROM drivers d JOIN driver_season_entries e ON e.driver_id=d.id JOIN races r ON r.season=e.season WHERE r.id=?');
+    $q->execute([$raceId]);$ids=$q->fetchAll(PDO::FETCH_COLUMN);
+    if(!$ids) throw new RuntimeException('Race of coureurs niet gevonden.');
+    $aiSource=null;
+    if(post('ai_confirm')==='1'){
+        $preview=$_SESSION['f1_ai_preview']??null;
+        if(!$preview || $preview['race_id']!==$raceId || $preview['event']!==$event || time()-$preview['generated']>1800)
+            throw new RuntimeException('Het AI-voorstel is verlopen of gewijzigd. Haal resultaten opnieuw op.');
+        $aiSource=$preview['source'];
+    }
+    $pdo->beginTransaction();
+    persist_race_results($pdo,$raceId,$event,$_POST['result']??[],$ids,$aiSource?'results.ai_confirmed':'results.update');
+    if($aiSource) audit($pdo,'results.ai_source','races',$raceId,[],['event'=>$event,'source'=>$aiSource]);
+    recalculate_scores($pdo,$raceId);
+    $pdo->commit();
+    unset($_SESSION['f1_ai_preview']);
+    flash('success','Uitslag gecontroleerd. Constructeursklassement en deelnemerspunten zijn herberekend.');
+} catch(Throwable $e){
+    if($pdo->inTransaction())$pdo->rollBack();
+    error_log('Resultaten opslaan: '.$e->getMessage());
+    flash('error',$e->getMessage());
+}
+redirect($back);

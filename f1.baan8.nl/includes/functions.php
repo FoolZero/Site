@@ -14,7 +14,16 @@ function audit(PDO $pdo, string $action, string $entity, ?int $entityId, array $
     $stmt=$pdo->prepare('INSERT INTO admin_changelog (actor_user_id, action_name, entity_type, entity_id, before_json, after_json, ip_address) VALUES (?,?,?,?,?,?,?)');
     $stmt->execute([$_SESSION['user_id'] ?? null,$action,$entity,$entityId,json_encode($before,JSON_UNESCAPED_UNICODE),json_encode($after,JSON_UNESCAPED_UNICODE),$_SERVER['REMOTE_ADDR'] ?? null]);
 }
-function race_locked(array $race): bool { return new DateTimeImmutable('now') >= new DateTimeImmutable($race['prediction_deadline_at']); }
+/** All stored DATETIME values use the configured app timezone (Europe/Amsterdam). */
+function prediction_cutoff(array $race): string {
+    return (string)(($race['deadline_override_at'] ?? null) ?: ($race['fp1_start_at'] ?? null) ?: $race['prediction_deadline_at']);
+}
+function race_locked(array $race): bool { return new DateTimeImmutable('now') >= new DateTimeImmutable(prediction_cutoff($race)); }
+function prediction_cutoff_label(array $race): string {
+    if(!empty($race['deadline_override_at'])) return 'Afwijkende deadline (administrator)';
+    if(!empty($race['fp1_start_at'])) return 'Start eerste vrije training (FP1)';
+    return 'Voorlopige deadline (FP1-tijd nog niet bevestigd)';
+}
 function avatar_url(?string $filename): string { return $filename ? 'avatar.php?f='.rawurlencode($filename) : 'assets/avatar-default.svg'; }
 function slug(string $s): string { $s=iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$s) ?: $s; return trim(strtolower(preg_replace('/[^a-z0-9]+/i','-',$s)),'-'); }
 

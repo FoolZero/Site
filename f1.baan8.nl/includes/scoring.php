@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 function recalculate_scores(PDO $pdo, int $raceId): void {
-    $pdo->beginTransaction();
+    $ownTransaction=!$pdo->inTransaction();
+    if($ownTransaction)$pdo->beginTransaction();
     try {
         $pdo->prepare('DELETE FROM participant_scores WHERE race_id=?')->execute([$raceId]);
         $preds=$pdo->prepare('SELECT id,user_id FROM predictions WHERE race_id=?'); $preds->execute([$raceId]);
@@ -24,6 +25,6 @@ function recalculate_scores(PDO $pdo, int $raceId): void {
                 $ins->execute([$p['user_id'],$raceId,'team_'.$event,$score]);
             }
         }
-        $pdo->commit();
-    } catch(Throwable $e){ $pdo->rollBack(); throw $e; }
+        if($ownTransaction)$pdo->commit();
+    } catch(Throwable $e){ if($ownTransaction && $pdo->inTransaction())$pdo->rollBack(); throw $e; }
 }

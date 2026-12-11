@@ -20,19 +20,19 @@ if (is_post()) {
     $_SESSION['register_attempts']++;
     $username = post('username');
     $email = strtolower(post('email'));
-    $displayName = post('display_name');
+    try {$name = profile_name_parts($_POST);} catch (InvalidArgumentException $ex) {$name = null; $nameError = $ex->getMessage();}
     if (!preg_match('/\A[a-zA-Z0-9_.-]{3,40}\z/D', $username)) {
         flash('error', 'Kies een gebruikersnaam van 3–40 tekens (letters, cijfers, punt, streep of underscore).');
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
         flash('error', 'Vul een geldig e-mailadres in.');
-    } elseif (mb_strlen($displayName) > 120) {
-        flash('error', 'De weergavenaam is te lang (maximaal 120 tekens).');
+    } elseif ($name === null) {
+        flash('error', $nameError);
     } else {
         try {
             // Guests never choose their role or account status.
             $pdo->beginTransaction();
-            $q = $pdo->prepare("INSERT INTO users(username,email,display_name,role,is_active,must_change_password) VALUES(?,?,?,'user',1,0)");
-            $q->execute([$username, $email, $displayName ?: $username]);
+            $q = $pdo->prepare("INSERT INTO users(username,email,first_name,middle_name,last_name,display_name,role,is_active,must_change_password) VALUES(?,?,?,?,?,?,'user',1,0)");
+            $q->execute([$username, $email, $name['first_name'], $name['middle_name'] ?: null, $name['last_name'], $name['display_name']]);
             $id = (int)$pdo->lastInsertId();
             $token = create_token($pdo, $id, 'invite', 172800);
             $link = url('accept_invite.php?token=' . rawurlencode($token));
@@ -66,7 +66,9 @@ require __DIR__ . '/includes/header.php';
   <input type="hidden" name="csrf" value="<?=e(csrf_token())?>">
   <div class="form-grid">
     <div><label for="username">Gebruikersnaam</label><input id="username" name="username" pattern="[A-Za-z0-9_.-]{3,40}" maxlength="40" minlength="3" required autocomplete="username" value="<?=e(post('username'))?>"></div>
-    <div><label for="display_name">Weergavenaam</label><input id="display_name" name="display_name" maxlength="120" autocomplete="nickname" value="<?=e(post('display_name'))?>"></div>
+    <div><label for="first_name">Voornaam *</label><input id="first_name" name="first_name" maxlength="80" required autocomplete="given-name" value="<?=e(post('first_name'))?>"></div>
+    <div><label for="middle_name">Tussenvoegsel (optioneel)</label><input id="middle_name" name="middle_name" maxlength="40" value="<?=e(post('middle_name'))?>"></div>
+    <div><label for="last_name">Achternaam *</label><input id="last_name" name="last_name" maxlength="80" required autocomplete="family-name" value="<?=e(post('last_name'))?>"></div>
   </div>
   <label for="email">E-mailadres</label><input id="email" name="email" type="email" maxlength="190" required autocomplete="email" value="<?=e(post('email'))?>">
   <div style="position:absolute;left:-10000px" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>

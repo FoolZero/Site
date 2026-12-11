@@ -1,39 +1,28 @@
-# F1 Voorspellingen 2027 – versie 11 (upgrade vanaf v10)
+# F1 Voorspellingen 2027 — versie 13
 
-Deze uitgave behoudt de layout en de functionaliteit van versie 10. De map `f1_site` is de webroot; `f1_hidden` staat er **naast**, buiten de webroot.
+Dit pakket bouwt voort op de volledige versie 12, met het bestaande ontwerp, de uitslagenmodule, de scorelogica, de 2027-kalender en het MySQL-schema `db_f1`.
 
-## Wijzigingen
+## Nieuwe functies
 
-- Een voorspelling wordt gesloten zodra de eerste vrije training (FP1) begint, waarbij de app tijdstippen in `Europe/Amsterdam` uitleest (of de in `f1_hidden/config.php` geconfigureerde tijdzone). De administrator beheert per race `fp1_start_at` en een onafhankelijke `deadline_override_at` waarmee voorspellingen ook ná FP1 weer open kunnen of juist eerder sluiten. Zowel de weergave als de beveiligde opslag gebruiken dezelfde effectieve deadline. Bij opslaan wordt de racerij met `FOR UPDATE` vergrendeld zodat gelijktijdige deadlinewijzigingen niet omzeild worden.
-- Als nog geen geverifieerde FP1-tijd bekend is, blijft de *bestaande conservatieve* `prediction_deadline_at` gelden. Omdat de 2027 FP1-sessietijden nog niet zijn meegeleverd, moet de administrator deze per race invullen zodra de officiële tijden beschikbaar zijn. Een leeg override-veld gebruikt FP1, of bij onbekende FP1 de bestaande deadline.
-- Uitslagen kennen numerieke posities, DNS, DNF, DSQ en N/A. Numerieke klasseringen zijn uniek en moeten opeenvolgend beginnen bij 1; bij een ontbrekende plek wordt de hele wijziging geweigerd.
-- Bij een race en sprint worden constructorpunten automatisch opgeteld uit de resultaten van de coureurs van hun team: GP: 25–18–15–12–10–8–6–4–2–1, Sprint: 8–7–6–5–4–3–2–1. De teamrangschikking ontstaat uit punten, daarna countback van de beste finishplaatsen, en als laatste een vaste ID-volgorde voor exacte gelijke standen. Alle teams worden getoond als minstens de top drie van coureurs is ingevoerd; teamtop-3 wordt niet meer handmatig gekozen. De bestaande deelnemerspuntentelling voor teams blijft op de top drie van de berekende ranking werken. Officiële gedeelde plaatsen worden dus niet gemodelleerd, omdat de bestaande `team_event_results` voor unieke plaatsen ontworpen is.
-- In Beheer → Resultaten staat een **AI-resultaten ophalen**-knop. Vul een exacte officiële URL in, bijvoorbeeld `https://www.formula1.com/en/results/2027/races/NNNN/slug/race-result` of een resultaat-URL voor kwalificatie of sprint. De server accepteert alleen het HTTPS-domein van Formula 1 en het gekozen seizoen en onderdeel. PHP haalt de officiële HTML op; een geconfigureerd OpenAI-model converteert de tabel naar coureurs en posities. Het voorstel wordt ter beoordeling getoond in het resultatenformulier, **niet automatisch opgeslagen**. Controleer de voorgestelde uitslag en druk op de expliciete AI-bevestigingsknop of pas resultaten handmatig aan en sla handmatig op. AI kan fouten maken: een ontbrekende of onjuiste bron veroorzaakt een melding, niet een verzonnen uitslag. De bron-URL wordt na bevestiging in de administrator-changelog vastgelegd.
+- **Voorspellen en kalender:** zodra voor een race een volledige geklasseerde top 3 van de Grand Prix in `db_f1` beschikbaar is, wordt het laatst beschikbare raceweekend getoond met de vastgelegde uitslagen per compleet onderdeel. De winnaar(s) van dat raceweekend zijn deelnemers met de hoogste berekende punten voor die ronde. Ook gelijke eindstanden worden getoond, elk met de oorspronkelijke voorspellingen. Exact correcte coureur- en teamposities worden **groen**; een coureur die wél in de top 3 voorkomt maar op de verkeerde positie staat wordt **goud**. Teams tellen alleen bij exact de juiste positie. Nog niet afgeronde onderdelen krijgen geen markering. De uitslag en winnaars zijn zichtbaar op **Voorspellen** en, voor ingelogde deelnemers, op **Kalender**; bij ontbreken van uitslagen blijft het blok verborgen.
+- **Bestandsstructuur:** de publieke website staat in de map `f1.baan8.nl` in plaats van `f1_site`. `f1_hidden` staat ernaast en blijft buiten de webroot. De configuratie-URL blijft `https://f1.baan8.nl`.
+- **Kalenderzoekfunctie:** zoekt live op land, Grand Prix-naam of circuitnaam. Hoofdletters, accenten, spaties en meerwoordige zoektermen worden verwerkt. Het Sprintfilter werkt samen met de zoekfunctie. Bij geen treffers volgt een melding.
+- **Profiel en registratie:** voornaam en achternaam zijn verplicht, tussenvoegsel is optioneel. De weergavenaam wordt samengevoegd als `voornaam [tussenvoegsel] achternaam`. Ook in Beheer → Gebruikers zijn deze velden beschikbaar. Oudere accounts behouden hun oude weergavenaam zolang ze de velden niet invullen.
 
-## Upgrade van v10 – behoud bestaande gegevens
+## Upgrade van v12 naar v13 op Cloud86
 
-1. Maak een volledige back-up van de bestaande MySQL-database `db_f1`, de website en de verborgen map met configuratie/avatars.
-2. Importeer uitsluitend `f1_hidden/database/upgrade_v10_to_v11.sql` **eenmalig** op de bestaande database. Dit script voegt twee kolommen toe en breidt de result-status uit. Het verwijdert geen data.
-3. Vervang de publieke bestanden onder `f1_site` door de nieuwe bestanden, inclusief `includes/results.php`, `includes/ai_results.php` en de nieuwe `actions/`-bestanden.
-4. Behoud het bestaande `f1_hidden/config.php` en **voeg** er optioneel een `ai`-blok aan toe (dus niet het meegeleverde voorbeeld over je geheime instellingen kopiëren):
+1. **Maak eerst back-ups** van de bestaande database `db_f1`, de publiek gehoste bestanden en de privémap `f1_hidden`, inclusief avatars en configuratie.
+2. Voer **eenmalig** `f1_hidden/database/upgrade_v12_to_v13.sql` uit op de **bestaande database**. Deze upgrade voegt uitsluitend `first_name`, `middle_name`, `last_name` toe en laat bestaande data en `display_name` intact. Herhaald uitvoeren geeft een duplicate-column-fout.
+3. Upload de inhoud van de map **`f1.baan8.nl/`** naar de documentroot van `https://f1.baan8.nl`. Als je hosting de documentroot als `f1.baan8.nl` noemt, vervang dan de inhoud ervan; maak **niet** per ongeluk een extra geneste submap aan. De map `f1_hidden/` moet er als **sibling buiten de publieke documentroot** naast staan, zoals voorheen.
+4. **Vervang de actieve privéconfiguratie niet** door het voorbeeld in dit pakket. Behoud `f1_hidden/config.php`, sessies, uploads en de ingestelde database-, e-mail- en API-sleutels. Upload het nieuwe migratiescript apart naar een veilige locatie als je het op de server wilt bewaren.
+5. Test na het uploaden: Profiel en registratie (met en zonder tussenvoegsel), kalender zoeken (land, circuit, race) en Sprintfilter. Maak een gecontroleerde testuitslag voor een afgesloten weekend en bereken punten via Beheer → Resultaten om de winnaar(s) en groene/gouden markeringen te controleren.
 
-```php
-'ai' => [
-    'api_key' => 'JOUW_EIGEN_OPENAI_API_SLEUTEL',
-    'model' => 'gpt-4.1-mini',
-],
-```
+**Nooit `f1_hidden/database/install_complete.sql` importeren bij een upgrade**: dit nieuwe-installatiescript bevat `DROP DATABASE IF EXISTS db_f1` en zou de gegevens wissen.
 
-5. Controleer onder Beheer → Resultaten voor elke race de FP1-starttijd (lokale app-tijdzone) en kies desgewenst een afwijkende sluiting. Test raceuitslag en sprintuitslag inclusief DSQ, posities zonder gaten en constructeursrangschikking. Test daarna de deelnemersranglijst. Test de AI-knop op een **afgelopen** wedstrijd met een officiële resultatenpagina, controleer de preview en sla pas na verificatie op.
+## Nieuwe installatie
 
-Voor een **nieuwe installatie** is `f1_hidden/database/install_complete.sql` beschikbaar (dit script is destructief: `DROP DATABASE IF EXISTS db_f1`). **Importeer het niet op een bestaande installatie.**
+Alleen voor een geheel nieuwe omgeving is `f1_hidden/database/install_complete.sql` geschikt; het schema omvat de nieuwe naamvelden. Stel vervolgens de privéconfiguratie veilig in en wijs de documentroot naar `f1.baan8.nl/`.
 
-## Vereisten en opmerkingen
+## Randvoorwaarden en status
 
-PHP 8.1+, MySQL 8, PDO MySQL; voor AI-import daarnaast `curl`, `dom`, `mbstring`, een werkende HTTPS-verbinding naar `www.formula1.com` en `api.openai.com`, een eigen OpenAI API-sleutel en bijbehorende API-kosten. De AI-knop maakt geen gebruik van een ingebouwd Copilot-account; een aparte sleutel is nodig. De sleutel staat uitsluitend onder `f1_hidden` en wordt niet naar de browser gestuurd. De officiële website kan de automatische toegang of tabelstructuur veranderen; import kan dan falen en handmatige invoer blijft beschikbaar.
-
-De historie van 1950–2026, 2027-grid, gebruikers, SMTP, profielen, voorspellingen, adminrollen en de v10-vormgeving blijven behouden. SQL-data uit het oudere pakket zijn hier niet opnieuw live geverifieerd.
-
-Een onafhankelijk PHP-testscript staat in `tests/logic_tests.php`; voer het op de doelserver uit met `php tests/logic_tests.php`.
-
-**Teststatus:** Statische structuur-, migratie- en controlechecks uitgevoerd. De uitvoeromgeving heeft geen PHP/MySQL-runtime en geen toegang tot de beschermde Cloud86-site. Voer functionele eindtests uit in een PHP/MySQL-testinstallatie vóór productie.
+PHP 8.1+ met PDO MySQL en mbstring, MySQL 8+, HTTPS. Voor externe uitslagenimports gelden de bestaande v12-vereisten. Voor de winnaarsvergelijking moeten officiële uitslagen en (automatisch herberekende) deelnemerspunten in `db_f1` zijn opgeslagen. De nieuwe functionaliteit is **niet live op Cloud86 geïnstalleerd**; de PHP/MySQL-flow moet na deployment op de hosting worden getest. De bron is gecontroleerd, en de JavaScript-zoekfunctie is lokaal getest. Zonder een PHP-runtime kan `php tests/logic_tests.php` hier niet worden uitgevoerd.

@@ -10,6 +10,25 @@ function csrf_token(): string { if (empty($_SESSION['csrf'])) $_SESSION['csrf']=
 function verify_csrf(): void { if (!hash_equals($_SESSION['csrf'] ?? '', (string)($_POST['csrf'] ?? ''))) { http_response_code(419); exit('Ongeldige of verlopen aanvraag.'); } }
 function post(string $key, string $default=''): string { return trim((string)($_POST[$key] ?? $default)); }
 function is_post(): bool { return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'; }
+/** Build a display name from separately stored profile fields; keep legacy names untouched until edited. */
+function profile_name_parts(array $input): array {
+    $parts=[];
+    foreach (['first_name'=>80, 'middle_name'=>40, 'last_name'=>80] as $field=>$limit) {
+        $value=trim(preg_replace('/\s+/u',' ',(string)($input[$field]??'')) ?? '');
+        if (mb_strlen($value)>$limit || preg_match('/[\p{C}<>]/u',$value)) {
+            throw new InvalidArgumentException('Ongeldige naam of te veel tekens in '.str_replace('_',' ',$field).'.');
+        }
+        $parts[$field]=$value;
+    }
+    if ($parts['first_name']==='' || $parts['last_name']==='') {
+        throw new InvalidArgumentException('Voornaam en achternaam zijn verplicht.');
+    }
+    $parts['display_name']=implode(' ',array_filter(array_values($parts),static fn($p)=>$p!==''));
+    if (mb_strlen($parts['display_name'])>120) {
+        throw new InvalidArgumentException('De volledige naam mag maximaal 120 tekens bevatten.');
+    }
+    return $parts;
+}
 function audit(PDO $pdo, string $action, string $entity, ?int $entityId, array $before=[], array $after=[]): void {
     $stmt=$pdo->prepare('INSERT INTO admin_changelog (actor_user_id, action_name, entity_type, entity_id, before_json, after_json, ip_address) VALUES (?,?,?,?,?,?,?)');
     $stmt->execute([$_SESSION['user_id'] ?? null,$action,$entity,$entityId,json_encode($before,JSON_UNESCAPED_UNICODE),json_encode($after,JSON_UNESCAPED_UNICODE),$_SERVER['REMOTE_ADDR'] ?? null]);

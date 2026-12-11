@@ -1,1 +1,0 @@
-<?php require __DIR__.'/includes/bootstrap.php';require_login();$f=basename((string)($_GET['f']??''));$path=$config['paths']['avatars'].'/'.$f;if(!$f||!is_file($path)){http_response_code(404);exit;}header('Content-Type: image/webp');header('Cache-Control: private, max-age=86400');readfile($path);

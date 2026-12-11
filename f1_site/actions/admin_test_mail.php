@@ -1,1 +1,0 @@
-<?php require dirname(__DIR__).'/includes/bootstrap.php';require_admin();verify_csrf();$ok=send_app_mail($pdo,post('email'),'SMTP-test F1 Voorspellingen','<p>De SMTP-configuratie van F1 Voorspellingen werkt.</p>');flash($ok?'success':'error',$ok?'Testmail verzonden.':'Testmail kon niet worden verzonden; controleer het logboek.');redirect('../admin.php?tab=external');

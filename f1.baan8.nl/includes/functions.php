@@ -17,3 +17,25 @@ function audit(PDO $pdo, string $action, string $entity, ?int $entityId, array $
 function race_locked(array $race): bool { return new DateTimeImmutable('now') >= new DateTimeImmutable($race['prediction_deadline_at']); }
 function avatar_url(?string $filename): string { return $filename ? 'avatar.php?f='.rawurlencode($filename) : 'assets/avatar-default.svg'; }
 function slug(string $s): string { $s=iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$s) ?: $s; return trim(strtolower(preg_replace('/[^a-z0-9]+/i','-',$s)),'-'); }
+
+/** Laat alleen daadwerkelijk toegekende fracties zien (bijv. 25,5 of 12,25). */
+function f1_points(string|int|float|null $points): string {
+    if ($points === null) return '–';
+    $raw = number_format((float)$points, 2, ',', '.');
+    return rtrim(rtrim($raw, '0'), ',');
+}
+
+/** 2027 circuitkaartjes: afbeeldingsbestanden onder CC BY 4.0 van f1db/f1db. */
+function circuit_image(int $round): string {
+    $names = [
+        1=>'bahrain-1',2=>'jeddah-1',3=>'melbourne-2',4=>'suzuka-2',
+        5=>'shanghai-1',6=>'miami-1',7=>'montreal-6',8=>'monaco-6',
+        9=>'portimao-1',10=>'silverstone-8',11=>'spielberg-3',12=>'spa-francorchamps-4',
+        13=>'hungaroring-3',14=>'monza-7',15=>'madring-1',16=>'baku-1',
+        17=>'istanbul-1',18=>'marina-bay-4',19=>'austin-1',20=>'mexico-city-3',
+        21=>'interlagos-2',22=>'las-vegas-1',23=>'lusail-1',24=>'yas-marina-2'
+    ];
+    return isset($names[$round])
+        ? 'https://cdn.jsdelivr.net/gh/f1db/f1db@main/src/assets/circuits/white-outline/' . $names[$round] . '.svg'
+        : 'assets/circuit-unavailable.svg';
+}

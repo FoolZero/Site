@@ -38,6 +38,15 @@ function prediction_cutoff(array $race): string {
     return (string)(($race['deadline_override_at'] ?? null) ?: ($race['fp1_start_at'] ?? null) ?: $race['prediction_deadline_at']);
 }
 function race_locked(array $race): bool { return new DateTimeImmutable('now') >= new DateTimeImmutable(prediction_cutoff($race)); }
+/** The upcoming calendar race is based on its actual weekend, not on the FP1 prediction lock. */
+function next_calendar_race(array $races, ?DateTimeImmutable $now=null): ?array {
+    $now ??= new DateTimeImmutable('now');
+    foreach ($races as $race) {
+        $end = new DateTimeImmutable($race['weekend_end'].' 23:59:59');
+        if ($end >= $now) return $race;
+    }
+    return null;
+}
 function prediction_cutoff_label(array $race): string {
     if(!empty($race['deadline_override_at'])) return 'Afwijkende deadline (administrator)';
     if(!empty($race['fp1_start_at'])) return 'Start eerste vrije training (FP1)';

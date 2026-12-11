@@ -54,3 +54,10 @@ function scored_prediction_match(?int $id,int $position,array $podium,string $ki
     $match=prediction_match($id,$position,$podium);
     return $kind==='teams' && $match==='top-three'?'':$match;
 }
+/** Individual points under the existing scoring rules; zero if this event is not final. */
+function recap_choice_points(?int $id,int $position,array $podium,string $kind): int {
+    if(count($podium)!==3)return 0;
+    $match=scored_prediction_match($id,$position,$podium,$kind);
+    if($match==='exact')return $kind==='teams'?1:5-$position; // P1=4, P2=3, P3=2.
+    return $match==='top-three' && $kind==='drivers'?1:0;
+}

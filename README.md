@@ -1,28 +1,27 @@
-# F1 Voorspellingen 2027 — versie 13
+# F1 Voorspellingen 2027 — versie 14
 
-Dit pakket bouwt voort op de volledige versie 12, met het bestaande ontwerp, de uitslagenmodule, de scorelogica, de 2027-kalender en het MySQL-schema `db_f1`.
+Deze versie bouwt voort op versie 13, met dezelfde PHP/MySQL-website, donkere F1-vormgeving, racekalender en beveiligde mapindeling.
 
-## Nieuwe functies
+## Aanpassingen
 
-- **Voorspellen en kalender:** zodra voor een race een volledige geklasseerde top 3 van de Grand Prix in `db_f1` beschikbaar is, wordt het laatst beschikbare raceweekend getoond met de vastgelegde uitslagen per compleet onderdeel. De winnaar(s) van dat raceweekend zijn deelnemers met de hoogste berekende punten voor die ronde. Ook gelijke eindstanden worden getoond, elk met de oorspronkelijke voorspellingen. Exact correcte coureur- en teamposities worden **groen**; een coureur die wél in de top 3 voorkomt maar op de verkeerde positie staat wordt **goud**. Teams tellen alleen bij exact de juiste positie. Nog niet afgeronde onderdelen krijgen geen markering. De uitslag en winnaars zijn zichtbaar op **Voorspellen** en, voor ingelogde deelnemers, op **Kalender**; bij ontbreken van uitslagen blijft het blok verborgen.
-- **Bestandsstructuur:** de publieke website staat in de map `f1.baan8.nl` in plaats van `f1_site`. `f1_hidden` staat ernaast en blijft buiten de webroot. De configuratie-URL blijft `https://f1.baan8.nl`.
-- **Kalenderzoekfunctie:** zoekt live op land, Grand Prix-naam of circuitnaam. Hoofdletters, accenten, spaties en meerwoordige zoektermen worden verwerkt. Het Sprintfilter werkt samen met de zoekfunctie. Bij geen treffers volgt een melding.
-- **Profiel en registratie:** voornaam en achternaam zijn verplicht, tussenvoegsel is optioneel. De weergavenaam wordt samengevoegd als `voornaam [tussenvoegsel] achternaam`. Ook in Beheer → Gebruikers zijn deze velden beschikbaar. Oudere accounts behouden hun oude weergavenaam zolang ze de velden niet invullen.
+- **Kalender**: zoek- en Sprintfilters en de bijbehorende JavaScript-functionaliteit verwijderd. Alle races blijven zichtbaar. De eerstvolgende race krijgt een goudkleurige rand en het label **Eerstvolgende race**; de markering blijft staan gedurende het betreffende weekend, ook nadat FP1 of de voorspeldeadline voorbij is. Na zondag 23:59:59 (Europe/Amsterdam) verschuift de markering naar het volgende weekend. Na de laatste race is er geen gemarkeerde race.
+- **Navigatie**: Historie staat rechts na de andere navigatieopties, direct vóór Inloggen/Uitloggen (op de ingelogde versie na Beheer).
+- **Kalenderintro**: de gevraagde introductietekst en vraag over JIA-President Jack staan zichtbaar bovenaan.
+- **Eindstand voorspellingen 2026**: de twaalf opgegeven deelnemers met hun exact opgegeven scores staan als afzonderlijke, vaste rijen op de kalender. Dit is een handmatig aangeleverde eindstand en **geen** live uitslag of wijziging in `db_f1`.
+- **Voorspellen**: bij de winnaar(s) van het laatst afgeronde raceweekend wordt iedere juiste keuze groen en vet getoond, inclusief de door die afzonderlijke keuze verdiende punten. Een coureur in de top 3 op de verkeerde plaats verdient 1 punt; exact juiste P1/P2/P3 verdienen respectievelijk 4/3/2 punten. Een team verdient alleen 1 punt bij de juiste plaats. Niet ingevulde of incomplete onderdelen krijgen geen punten of groene markering. De bestaande winnaarsberekening en gedeelde eerste plaatsen blijven behouden.
 
-## Upgrade van v12 naar v13 op Cloud86
+## Upgrade vanaf v13
 
-1. **Maak eerst back-ups** van de bestaande database `db_f1`, de publiek gehoste bestanden en de privémap `f1_hidden`, inclusief avatars en configuratie.
-2. Voer **eenmalig** `f1_hidden/database/upgrade_v12_to_v13.sql` uit op de **bestaande database**. Deze upgrade voegt uitsluitend `first_name`, `middle_name`, `last_name` toe en laat bestaande data en `display_name` intact. Herhaald uitvoeren geeft een duplicate-column-fout.
-3. Upload de inhoud van de map **`f1.baan8.nl/`** naar de documentroot van `https://f1.baan8.nl`. Als je hosting de documentroot als `f1.baan8.nl` noemt, vervang dan de inhoud ervan; maak **niet** per ongeluk een extra geneste submap aan. De map `f1_hidden/` moet er als **sibling buiten de publieke documentroot** naast staan, zoals voorheen.
-4. **Vervang de actieve privéconfiguratie niet** door het voorbeeld in dit pakket. Behoud `f1_hidden/config.php`, sessies, uploads en de ingestelde database-, e-mail- en API-sleutels. Upload het nieuwe migratiescript apart naar een veilige locatie als je het op de server wilt bewaren.
-5. Test na het uploaden: Profiel en registratie (met en zonder tussenvoegsel), kalender zoeken (land, circuit, race) en Sprintfilter. Maak een gecontroleerde testuitslag voor een afgesloten weekend en bereken punten via Beheer → Resultaten om de winnaar(s) en groene/gouden markeringen te controleren.
+1. Maak eerst een back-up van de bestaande MySQL-database `db_f1`, de publiek gehoste bestanden en de beveiligde map `f1_hidden`.
+2. Upload de **inhoud** van `f1.baan8.nl/` naar de bestaande publieke documentroot van `https://f1.baan8.nl` en overschrijf alleen de websitebestanden. Verwijder het niet meer gebruikte `assets/calendar.js` van de server als dit daar nog staat.
+3. Behoud je bestaande productieconfiguratie `f1_hidden/config.php`, uploads, sessies, logs en gegevens. De map `f1_hidden` hoort naast, **niet binnen**, de publieke map te staan.
+4. **Geen SQL-migratie nodig.** Voer `install_complete.sql` bij een upgrade **niet** uit: dat script begint met `DROP DATABASE IF EXISTS db_f1`.
+5. Controleer de kalender op een desktop en mobiel, en controleer op een ingelogd account de samenvatting van een race met een complete uitslag en berekende deelnemerspunten.
 
-**Nooit `f1_hidden/database/install_complete.sql` importeren bij een upgrade**: dit nieuwe-installatiescript bevat `DROP DATABASE IF EXISTS db_f1` en zou de gegevens wissen.
+## Tests en beperkingen
 
-## Nieuwe installatie
+- `node tests/v14_ui_test.js` controleert de zichtbare code, menupositie, twaalf scores, markering, verwijderde filters en weergave van de keuze-punten.
+- `php tests/logic_tests.php` test de puntentelling en de selectie van de volgende race, inclusief datums tijdens en na een weekend. Dit vereist een lokale PHP 8.1+-installatie met mbstring.
+- Voor uitvoerende PHP/MySQL-integratietests is een testomgeving nodig; de site is **niet live op Cloud86 geïnstalleerd**.
 
-Alleen voor een geheel nieuwe omgeving is `f1_hidden/database/install_complete.sql` geschikt; het schema omvat de nieuwe naamvelden. Stel vervolgens de privéconfiguratie veilig in en wijs de documentroot naar `f1.baan8.nl/`.
-
-## Randvoorwaarden en status
-
-PHP 8.1+ met PDO MySQL en mbstring, MySQL 8+, HTTPS. Voor externe uitslagenimports gelden de bestaande v12-vereisten. Voor de winnaarsvergelijking moeten officiële uitslagen en (automatisch herberekende) deelnemerspunten in `db_f1` zijn opgeslagen. De nieuwe functionaliteit is **niet live op Cloud86 geïnstalleerd**; de PHP/MySQL-flow moet na deployment op de hosting worden getest. De bron is gecontroleerd, en de JavaScript-zoekfunctie is lokaal getest. Zonder een PHP-runtime kan `php tests/logic_tests.php` hier niet worden uitgevoerd.
+Voor de volledige installatie- en beveiligingsvoorwaarden zie `README_V13.md` (v13), die in het pakket bewaard blijft.

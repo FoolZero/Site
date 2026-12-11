@@ -42,4 +42,16 @@ check(scored_prediction_match(30,1,$podium,'drivers')==='top-three','driver off-
 check(scored_prediction_match(30,1,$podium,'teams')==='','team off-position is not correct');
 check(scored_prediction_match(10,2,$podium,'teams')==='','team wrong position not highlighted');
 check(scored_prediction_match(20,2,[],'drivers')==='','unfinished event not highlighted');
+check(recap_choice_points(10,1,$podium,'drivers')===4,'exact P1 must show four points');
+check(recap_choice_points(20,2,$podium,'drivers')===3,'exact P2 must show three points');
+check(recap_choice_points(30,3,$podium,'drivers')===2,'exact P3 must show two points');
+check(recap_choice_points(30,1,$podium,'drivers')===1,'driver in top three at wrong position earns one point');
+check(recap_choice_points(30,1,$podium,'teams')===0,'wrongly positioned team must show no points');
+check(recap_choice_points(30,3,$podium,'teams')===1,'exact team must show one point');
+check(recap_choice_points(10,1,[],'drivers')===0,'unfinished result must not show points');
+$sample=[['id'=>1,'weekend_end'=>'2027-03-14'],['id'=>2,'weekend_end'=>'2027-03-21']];
+check((int)next_calendar_race($sample,new DateTimeImmutable('2026-12-12'))['id']===1,'first future race');
+check((int)next_calendar_race($sample,new DateTimeImmutable('2027-03-13'))['id']===1,'race stays highlighted during FP1 weekend');
+check((int)next_calendar_race($sample,new DateTimeImmutable('2027-03-15'))['id']===2,'highlight progresses after weekend');
+check(next_calendar_race($sample,new DateTimeImmutable('2027-03-22'))===null,'no next race after last weekend');
 echo "PASS: status, positions, deadlines, scoring, import, URL guard, structured names and prediction highlights\n";

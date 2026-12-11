@@ -19,3 +19,8 @@ Binnen deze applicatie betekent dit:
 - **toekomstig:** officiële kalender, Sprintstatus, teams, coureurs en startnummers voor 2027.
 
 De operationele sessieresultaten en deelnemersvoorspellingen voor 2027 ontstaan gedurende het seizoen en worden daarom niet vooraf gefingeerd.
+
+## V9 circuitlay-outs en startnummers
+
+- Circuit-SVG's per ronde via het f1db-project, licentie CC BY 4.0: https://github.com/f1db/f1db/tree/main/src/assets/circuits/white-outline. SVG's worden via https://cdn.jsdelivr.net/gh/f1db/f1db@main/src/assets/circuits/white-outline/ geladen, zie README.
+- Historische vaste startnummers 2014–2026 zijn op seizoensniveau ingevuld. Voor jaren vóór 2014 of incidentele niet-eenduidige nummerwisselingen zijn geen seizoensnummers gefingeerd; zie SQL-regels in `driver_season_numbers`.

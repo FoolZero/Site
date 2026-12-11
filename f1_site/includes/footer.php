@@ -1,0 +1,1 @@
+</main><footer><strong>F1 PREDICT 2027</strong><span>Onafhankelijke voorspellingencompetitie · Europe/Amsterdam</span><span><a href="https://github.com/f1db/f1db" target="_blank" rel="noopener noreferrer" style="color:#9fb0c3">Circuitlayouts © f1db (CC BY 4.0)</a></span></footer><script src="assets/app.js"></script></body></html>

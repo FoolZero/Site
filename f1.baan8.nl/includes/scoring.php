@@ -1,5 +1,17 @@
 <?php
 declare(strict_types=1);
+/** Prediction scoring for one complete classified driver top three.
+ * Each actual top-three driver is worth one point, plus positional bonus 3/2/1. */
+function driver_prediction_points(array $actual, array $predicted): int {
+    if(count($actual)!==3)return 0;
+    $score=0;
+    foreach($predicted as $pos=>$did){
+        $pos=(int)$pos;$did=(int)$did;
+        if(in_array($did,$actual,true))$score++;
+        if(($actual[$pos]??null)===$did)$score+=4-$pos;
+    }
+    return $score;
+}
 function recalculate_scores(PDO $pdo, int $raceId): void {
     $ownTransaction=!$pdo->inTransaction();
     if($ownTransaction)$pdo->beginTransaction();
@@ -15,7 +27,9 @@ function recalculate_scores(PDO $pdo, int $raceId): void {
             foreach(['sprint_qualifying','sprint','qualifying','race'] as $event){
                 if (count($ad[$event] ?? [])!==3) continue;
                 $q=$pdo->prepare('SELECT position,driver_id FROM prediction_driver_choices WHERE prediction_id=? AND event_type=?'); $q->execute([$p['id'],$event]);
-                $score=0; foreach($q as $c){ $pos=(int)$c['position']; $did=(int)$c['driver_id']; if(in_array($did,$ad[$event],true)) $score++; if(($ad[$event][$pos]??null)===$did) $score++; }
+                $predicted=[];
+                foreach($q as $c)$predicted[(int)$c['position']]=(int)$c['driver_id'];
+                $score=driver_prediction_points($ad[$event],$predicted);
                 $ins->execute([$p['user_id'],$raceId,$event,$score]);
             }
             foreach(['sprint','race'] as $event){

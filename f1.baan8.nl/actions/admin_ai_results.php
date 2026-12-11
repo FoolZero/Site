@@ -9,7 +9,11 @@ try {
     if(!$race || (str_starts_with($event,'sprint') && !$race['is_sprint']))throw new RuntimeException('Race/onderdeel niet beschikbaar.');
     $q=$pdo->prepare('SELECT d.id,d.abbreviation,d.display_name FROM drivers d JOIN driver_season_entries e ON e.driver_id=d.id WHERE e.season=?');
     $q->execute([$race['season']]);$drivers=$q->fetchAll();
-    $source=f1_result_url(post('source_url'),(int)$race['season'],$event);
+    if (post('automatic')==='1') {
+        $source=f1_auto_source_url($race,$event);
+    } else {
+        $source=f1_result_url(post('source_url'),(int)$race['season'],$event);
+    }
     $text=f1_results_page_text(f1_http_fetch($source));
     // The official page is interpreted as a proposal, never trusted enough for automatic saving.
     $items=f1_ai_extract($config,$text,$drivers,$event);

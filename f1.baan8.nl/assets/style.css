@@ -85,3 +85,11 @@ main a.action-link{display:inline-flex;align-items:center;justify-content:center
   text-decoration:none;box-shadow:0 3px 9px #0003}
 main a.action-link:hover,main a.action-link:focus-visible{
   background:#305374;border-color:#9cbdde;color:#fff}
+
+/* V12: herstel de native hidden-state, ook wanneer .race-card display instelt. */
+[hidden],.race-card[hidden]{display:none!important}
+/* Deelnemers worden verticaal onder elkaar getoond, ook op brede schermen. */
+.participants-list{display:flex;flex-direction:column;gap:1rem}
+.participants-list .participant-card{width:100%;max-width:none}
+.participant-card h2{display:flex;align-items:center;gap:.8rem}
+.search-empty{padding:1rem 0;color:var(--muted)}

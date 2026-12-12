@@ -162,3 +162,59 @@ main a.driver-wiki:hover,main a.driver-wiki:active,main a.driver-wiki:focus{
 }
 
 .test-panel form{display:inline-block;margin:.5rem 1rem .5rem 0}.test-panel .danger-button{background:#9b2732;border-color:#e36c76;color:white}
+
+/* V19: links to the encyclopaedia remain ordinary-looking names in every state. */
+.admin-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:800px){.admin-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.admin-tabs{grid-template-columns:1fr}}
+main a.driver-wiki, main a.driver-wiki:link,main a.driver-wiki:visited,
+main a.driver-wiki:hover,main a.driver-wiki:focus,main a.driver-wiki:active{
+  text-decoration:none!important;text-decoration-line:none!important;
+  color:inherit!important;border-bottom:0!important;
+}
+/* Fixed, identical medal/number rail in all ranking tables, with explicit fallback
+   for browsers that do not support the :has() selector. */
+table th.rank-cell,table td.rank-cell{
+  width:4.5rem;min-width:4.5rem;max-width:4.5rem;
+  padding-inline:.5rem;text-align:center;vertical-align:middle;
+  font-variant-numeric:tabular-nums;
+}
+.rank-medal,.rank-number{display:inline-grid;place-items:center;width:2.35rem;min-width:2.35rem;min-height:2.35rem;margin-inline:auto;vertical-align:middle}
+.test-race-picker{display:block!important;max-width:420px;margin-block:1rem!important}
+.test-actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+.test-panel .test-actions form{margin:0;display:block}
+.changelog-actions{display:flex;flex-wrap:wrap;gap:1rem;align-items:end;margin-bottom:1.25rem}
+.changelog-actions form{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end;margin:0}
+.changelog-actions label{margin:0}
+.changelog-actions select{width:auto;min-width:185px}
+.changelog-actions .danger-button{background:#9b2732;border-color:#e36c76}
+
+/* V20: inline names and URLs never show a link underline, including visited/hover/focus. */
+main a:not(.button):not(.admin-tab):not(.brand),
+main a:not(.button):not(.admin-tab):not(.brand):link,
+main a:not(.button):not(.admin-tab):not(.brand):visited,
+main a:not(.button):not(.admin-tab):not(.brand):hover,
+main a:not(.button):not(.admin-tab):not(.brand):active,
+main a:not(.button):not(.admin-tab):not(.brand):focus{
+  text-decoration:none;
+  text-decoration-line:none;
+}
+/* Alignment for both podium medals and the numbers in every ranking. */
+table td.rank-cell,table th.rank-cell,
+table td:has(> .rank-medal),table td:has(> .rank-number){
+  width:4.5rem;min-width:4.5rem;max-width:4.5rem;
+  text-align:center;vertical-align:middle;
+  padding-inline:.5rem;font-variant-numeric:tabular-nums;
+}
+table td.rank-cell>.rank-number,table td.rank-cell>.rank-medal,
+table td>.rank-number,table td>.rank-medal{
+  display:inline-grid;place-items:center;margin-inline:auto;
+  width:2.35rem;min-width:2.35rem;min-height:2.35rem;
+}
+.email-log-actions{display:flex;flex-wrap:wrap;gap:1rem;align-items:end;margin-bottom:1.25rem}
+.email-log-actions form{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end;margin:0}
+.email-log-actions label{margin:0}
+.email-log-actions select{width:auto;min-width:185px}
+.email-log-actions .danger-button{background:#9b2732;border-color:#e36c76}
+/* Ook URL-links buiten de hoofdinhoud hebben geen onderstreping. */
+a:link,a:visited,a:hover,a:active,a:focus-visible{text-decoration:none;text-decoration-line:none}

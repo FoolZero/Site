@@ -10,3 +10,21 @@ document.querySelectorAll('[data-double-reset]').forEach(form=>form.addEventList
   if(second!=='OK!'){event.preventDefault();return;}
   form.elements.confirm_one.value=first;form.elements.confirm_two.value=second;
 }));
+
+// Changelog cleanup is independent from the test-data reset and always explicit.
+document.querySelectorAll('[data-changelog-cleanup]').forEach(form=>form.addEventListener('submit',event=>{
+  const scope=form.elements.retention.value;
+  const question=scope==='all'?'Alle changelogregels verwijderen?':'Changelogregels ouder dan '+scope+' dagen verwijderen?';
+  const response=window.prompt(question+' Typ OPSCHONEN om te bevestigen.');
+  if(response!=='OPSCHONEN'){event.preventDefault();return;}
+  form.elements.confirm_cleanup.value=response;
+}));
+
+// E-maillog cleanup requires its own confirmation, independent of changelog/reset actions.
+document.querySelectorAll('[data-mail-log-cleanup]').forEach(form=>form.addEventListener('submit',event=>{
+  const scope=form.elements.retention.value;
+  const question=scope==='all'?'Alle e-maillogregels verwijderen?':'E-maillogregels ouder dan '+scope+' dagen verwijderen?';
+  const response=window.prompt(question+' Typ OPSCHONEN om te bevestigen.');
+  if(response!=='OPSCHONEN'){event.preventDefault();return;}
+  form.elements.confirm_cleanup.value=response;
+}));

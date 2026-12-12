@@ -1,4 +1,6 @@
-# F1 Voorspellingen 2027 · versie 17
+# F1 Voorspellingen 2027 · versie 20
+
+**Actuele upgrade-instructies:** zie `README_V20.md`. De onderstaande tekst beschrijft de eerdere wijzigingen van versie 17; alle bestaande functies uit versie 19 blijven behouden. De voorbeeldconfiguratie staat in `f1_hidden/config_example.php` en moet alleen bij een nieuwe installatie naar `config.php` worden gekopieerd.
 
 Gebaseerd op de volledige versie 16, met behoud van de publieke map `f1.baan8.nl` en de private map `f1_hidden`.
 

@@ -3,7 +3,7 @@
 Deze map staat **naast** en één niveau hoger dan de publieke site-map en mag nooit als document-root worden ingesteld.
 
 Bevat:
-- `config.php`: database- en SMTP-instellingen;
+- `config_example.php`: sjabloon voor database- en SMTP-instellingen. Kopieer dit eenmalig naar `config.php`; bouwpakketten bevatten geen actieve configuratie;
 - `uploads/avatars/`: persoonsgegevens/profielfoto's;
 - `logs/`: e-mail- en applicatielogs;
 - `sessions/`: PHP-sessiebestanden.

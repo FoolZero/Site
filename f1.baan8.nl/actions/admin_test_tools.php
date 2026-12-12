@@ -36,4 +36,4 @@ try {
 } catch(Throwable $e){
     if($pdo->inTransaction())$pdo->rollBack();flash('error',$e->getMessage());
 }
-redirect('../admin.php?tab=results&race_id='.$raceId);
+redirect('../admin.php?tab=testing&race_id='.$raceId);

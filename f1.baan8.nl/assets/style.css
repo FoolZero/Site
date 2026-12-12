@@ -248,3 +248,11 @@ a:link,a:visited,a:hover,a:active,a:focus-visible{text-decoration:none;text-deco
 .race-card:has(.calendar-view-results):hover,.completed-race-card:has(.calendar-view-results):hover{border-color:#e5b853;box-shadow:0 0 0 2px #e1bb4d45,0 12px 32px #0007}
 .race-card:has(.calendar-view-results):focus-within,.completed-race-card:has(.calendar-view-results):focus-within{outline:3px solid #ffd167;outline-offset:3px}
 .calendar-race-detail{scroll-margin-top:110px}
+
+/* V25: a native, keyboard-accessible return link; respect reduced-motion settings. */
+.calendar-back-to-top{display:flex;justify-content:center;margin:2rem 0}
+#pagina-boven{scroll-margin-top:90px}
+@media(prefers-reduced-motion:no-preference){html:has(#pagina-boven){scroll-behavior:smooth}}
+
+/* The open race location uses the same display typography as the heading. */
+.participants-next-location{display:block;font:inherit;line-height:1.25;color:var(--text);margin-top:.35em;overflow-wrap:anywhere}

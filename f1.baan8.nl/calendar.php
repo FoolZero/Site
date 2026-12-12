@@ -23,8 +23,14 @@ if($requestedRaceId && isset($viewableRaces[$requestedRaceId])){
     $selectedCompletedRace=$viewableRaces[$requestedRaceId];
     $enteredRound=$enteredByRace[$requestedRaceId];
 }
+$resultPointFactors=[];
+if($selectedCompletedRace){
+    $factorQuery=$pdo->prepare("SELECT event_type,point_factor FROM race_event_factors WHERE race_id=? AND event_type IN ('sprint','race')");
+    $factorQuery->execute([(int)$selectedCompletedRace['id']]);
+    foreach($factorQuery as $factorRow)$resultPointFactors[$factorRow['event_type']]=(float)$factorRow['point_factor'];
+}
 require __DIR__.'/includes/header.php'; ?>
-<section class="section calendar-intro"><span class="eyebrow">Seizoen 2027</span><h1>Race<span class="accent">kalender</span></h1><p class="muted">Klik op een Grand Prix met ingevoerde uitslagen en een gesloten voorspellingsperiode om de resultaten te bekijken. De eerstvolgende Grand Prix is goud gemarkeerd.</p></section>
+<section class="section calendar-intro" id="pagina-boven"><span class="eyebrow">Seizoen 2027</span><h1>Race<span class="accent">kalender</span></h1><p class="muted">Klik op een Grand Prix met ingevoerde uitslagen en een gesloten voorspellingsperiode om de resultaten te bekijken. De eerstvolgende Grand Prix is goud gemarkeerd.</p></section>
 <section class="section" aria-labelledby="calendar-title"><h2 id="calendar-title">Aankomende Grands Prix</h2>
 <?php if(!$races):?><div class="card"><p>Er zijn geen aankomende races meer in het seizoen 2027.</p></div><?php endif;?>
 <div class="grid" id="raceGrid">
@@ -67,11 +73,19 @@ require __DIR__.'/includes/header.php'; ?>
     $part=$enteredRound['events'][$event];?>
 <details class="season-event-results" <?=$event===$defaultOpenEvent?'open':''?>>
 <summary><?=e($label)?> <span class="badge <?=$part['complete']?'green':'amber'?>"><?=$part['complete']?'Volledig ingevoerd':'Onvolledig ingevoerd'?></span></summary>
-<div class="table-wrap"><table><thead><tr><th>Pos.</th><th>Coureur</th><th>Constructeur</th><th>Status</th></tr></thead><tbody>
-<?php foreach($part['rows'] as $row):$classified=$row['status']==='classified';?>
-<tr><td><?=$classified && $row['finish_position']!==null?ranking_position((int)$row['finish_position']):'–'?></td><td><abbr title="<?=e($row['display_name'])?>"><?=e($row['abbreviation']??'–')?></abbr></td><td><span class="team-name" style="--team-color:<?=e(f1_team_color($row['team']))?>"><abbr title="<?=e($row['team'])?>"><?=e(f1_constructor_code($row['team_abbreviation']??null,$row['team']))?></abbr></span></td><td><?=e($classified?'Geklasseerd':strtoupper($row['status']))?></td></tr>
+<?php $isPointsEvent=in_array($event,['sprint','race'],true); ?>
+<div class="table-wrap"><table><thead><tr><th>Pos.</th><th>Coureur</th><th>Constructeur</th><?php if($isPointsEvent):?><th>Punten</th><?php endif;?></tr></thead><tbody>
+<?php foreach($part['rows'] as $row):$classified=$row['status']==='classified';
+    $points=($isPointsEvent && $part['complete'] && $classified && $row['finish_position']!==null)
+        ? f1_event_driver_points($event,(int)$row['finish_position'],$resultPointFactors[$event]??1.0)
+        : null;
+    // Incomplete events do not award championship points; completed non-finishers get zero.
+    if($isPointsEvent && $part['complete'] && $points===null)$points=0.0;
+?>
+<tr><td><?=$classified && $row['finish_position']!==null?ranking_position((int)$row['finish_position']):'–'?></td><td><abbr title="<?=e($row['display_name'])?>"><?=e($row['abbreviation']??'–')?></abbr></td><td><span class="team-name" style="--team-color:<?=e(f1_team_color($row['team']))?>"><abbr title="<?=e($row['team'])?>"><?=e(f1_constructor_code($row['team_abbreviation']??null,$row['team']))?></abbr></span></td><?php if($isPointsEvent):?><td><?=e(f1_points($points))?></td><?php endif;?></tr>
 <?php endforeach;?></tbody></table></div></details>
 <?php endforeach;?></div>
 <?php endif;?>
 </section>
+<div class="calendar-back-to-top"><a class="button" href="#pagina-boven">↑ Terug naar boven</a></div>
 <?php require __DIR__.'/includes/footer.php'; ?>

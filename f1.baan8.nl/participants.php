@@ -4,6 +4,7 @@ require __DIR__.'/includes/bootstrap.php';require_login();
 require_once __DIR__.'/includes/prediction_recap.php';
 $latestRace=latest_result_race($pdo);
 $races=$pdo->query('SELECT * FROM races WHERE season=2027 ORDER BY round_number')->fetchAll();
+$nextOpenRace=next_predictable_race($races);
 $raceId=(int)($_GET['race_id']??($latestRace['id']??($races[0]['id']??0)));
 if(!in_array($raceId,array_map(static fn($r)=>(int)$r['id'],$races),true))$raceId=(int)($races[0]['id']??0);
 $q=$pdo->prepare('SELECT p.id,p.updated_at,u.username,u.display_name,u.avatar_filename FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.race_id=? AND u.is_active=1 ORDER BY COALESCE(u.display_name,u.username),u.username');
@@ -18,7 +19,7 @@ foreach($latestRankings as $ranking)$latestByPrediction[(int)$ranking['predictio
 $labels=['sprint_qualifying'=>'Sprintkwalificatie','sprint'=>'Sprintrace','qualifying'=>'Kwalificatie','race'=>'Race'];
 $pageTitle='Deelnemers';require __DIR__.'/includes/header.php';
 ?>
-<section class="hero"><div class="hero-copy"><span class="eyebrow">Transparant</span><h1>Voorspellingen <span class="accent">deelnemers</span></h1><p>Bekijk wat deelnemers per raceweekend hebben voorspeld, ook na de deadline.</p></div><form class="card"><label for="race_id">Raceweekend</label><select id="race_id" name="race_id" onchange="this.form.submit()"><?php foreach($races as $r):?><option value="<?=$r['id']?>" <?=(int)$r['id']===$raceId?'selected':''?>><?=e((string)$r['round_number'].' · '.$r['country'])?></option><?php endforeach;?></select></form></section>
+<section class="hero"><div class="hero-copy"><span class="eyebrow">Transparant</span><h1>Voorspellingen <span class="accent">deelnemers</span><?php if($nextOpenRace):?><span class="participants-next-location"><?=e($nextOpenRace['country'])?> · <?=e($nextOpenRace['circuit_name'])?></span><?php endif;?></h1><p>Bekijk wat deelnemers per raceweekend hebben voorspeld, ook na de deadline.</p></div><form class="card"><label for="race_id">Raceweekend</label><select id="race_id" name="race_id" onchange="this.form.submit()"><?php foreach($races as $r):?><option value="<?=$r['id']?>" <?=(int)$r['id']===$raceId?'selected':''?>><?=e((string)$r['round_number'].' · '.$r['country'])?></option><?php endforeach;?></select></form></section>
 <section class="section participants-list">
 <?php if(!$preds):?><p class="card">Er zijn nog geen voorspellingen voor dit raceweekend.</p><?php endif;?>
 <?php foreach($preds as $p):

@@ -47,7 +47,8 @@ function recalculate_constructors(PDO $pdo,int $raceId,string $event): void {
     $q=$pdo->prepare('SELECT t.id FROM teams t JOIN driver_season_entries e ON e.team_id=t.id WHERE e.season=? GROUP BY t.id');$q->execute([$season]);
     $stats=[];foreach($q->fetchAll(PDO::FETCH_COLUMN) as $id)$stats[(int)$id]=['points'=>0,'finishes'=>[]];
     $scale=$event==='sprint'?F1_SPRINT_POINTS:F1_RACE_POINTS;
-    foreach($rows as $r){$id=(int)$r['team_id'];$pos=(int)$r['finish_position'];$stats[$id]['points']+=($scale[$pos]??0);$stats[$id]['finishes'][]=$pos;}
+    $factorStmt=$pdo->prepare('SELECT point_factor FROM race_event_factors WHERE race_id=? AND event_type=?');$factorStmt->execute([$raceId,$event]);$storedFactor=$factorStmt->fetchColumn();$factor=$storedFactor===false?1:(float)$storedFactor;
+    foreach($rows as $r){$id=(int)$r['team_id'];$pos=(int)$r['finish_position'];$stats[$id]['points']+=($scale[$pos]??0)*$factor;$stats[$id]['finishes'][]=$pos;}
     // F1 countback: points then number of P1, P2, ...; exact ties use stable team id for unique UI slots.
     uasort($stats,static function($a,$b){
         if($a['points']!==$b['points'])return $b['points']<=>$a['points'];

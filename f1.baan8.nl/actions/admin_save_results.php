@@ -15,6 +15,11 @@ try {
         $aiSource=$preview['source'];
     }
     $pdo->beginTransaction();
+    if(in_array($event,['race','sprint'],true)){
+        $factor=post('point_factor','1');
+        if(!in_array($factor,['1','0.5','0'],true)) throw new RuntimeException('Ongeldige puntenfactor.');
+        $pdo->prepare('INSERT INTO race_event_factors(race_id,event_type,point_factor) VALUES(?,?,?) ON DUPLICATE KEY UPDATE point_factor=VALUES(point_factor)')->execute([$raceId,$event,$factor]);
+    }
     persist_race_results($pdo,$raceId,$event,$_POST['result']??[],$ids,$aiSource?'results.ai_confirmed':'results.update');
     if($aiSource) audit($pdo,'results.ai_source','races',$raceId,[],['event'=>$event,'source'=>$aiSource]);
     recalculate_scores($pdo,$raceId);

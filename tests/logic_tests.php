@@ -34,7 +34,7 @@ check((int)next_predictable_race($predictionRaces,new DateTimeImmutable('2027-03
 check((int)next_predictable_race($predictionRaces,new DateTimeImmutable('2027-03-20'))['id']===3,'skip all closed races');
 check(next_predictable_race($predictionRaces,new DateTimeImmutable('2027-04-03'))===null,'no predictions after final race starts');
 check(str_contains(ranking_position(1),'🥇') && str_contains(ranking_position(2),'🥈') && str_contains(ranking_position(3),'🥉'),'podium medal icons');
-check(ranking_position(4)==='4','other ranks remain numeric');
+check(str_contains(ranking_position(4),'rank-number') && str_contains(ranking_position(4),'>4<'),'other ranks remain numeric and aligned');
 check(array_sum(F1_RACE_POINTS)===101,'GP scale');
 check(array_sum(F1_SPRINT_POINTS)===36,'Sprint scale');
 check(driver_prediction_points([1=>101,2=>102,3=>103],[1=>101,2=>102,3=>103])===9,'three exact positions must score 9');

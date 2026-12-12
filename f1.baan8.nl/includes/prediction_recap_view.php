@@ -27,7 +27,7 @@ $winnerCount=$winningScore===null?0:count(array_filter($scored,static fn(array $
     $isWinner=$hasScore && $winningScore!==null && (int)$participant['points']===$winningScore;
   ?>
     <article class="card participant-card <?=$isWinner?'recap-winner':''?> <?=$recapPlace<=3?'podium-card':''?>">
-      <h3 class="recap-winner-name"><?php if($recapPlace<=3):?><?=ranking_position($recapPlace)?><?php endif;?><img class="avatar" src="<?=e(avatar_url($participant['avatar_filename']))?>" alt=""> <?=e($participant['display_name']?:$participant['username'])?>
+      <h3 class="recap-winner-name"><?=ranking_position($recapPlace)?><img class="avatar" src="<?=e(avatar_url($participant['avatar_filename']))?>" alt=""> <?=e($participant['display_name']?:$participant['username'])?>
       <?php if($hasScore):?><span class="badge <?=$isWinner?'green':''?>"><?=e((string)$participant['points'])?> punten</span><?php else:?><span class="badge">Punten nog niet berekend</span><?php endif;?>
       <?php if($isWinner):?><span class="badge amber"><?=$winnerCount>1?'Gedeelde winnaar':'Winnaar'?></span><?php endif;?></h3>
       <div class="table-wrap"><table><thead><tr><th>Onderdeel</th><th>P1</th><th>P2</th><th>P3</th></tr></thead><tbody>

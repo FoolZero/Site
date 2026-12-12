@@ -61,7 +61,7 @@ function next_predictable_race(array $races, ?DateTimeImmutable $now=null): ?arr
 /** Render accessible medal for a podium position, numeric positions otherwise. */
 function ranking_position(int $position): string {
     $medals=[1=>'🥇',2=>'🥈',3=>'🥉'];
-    if (!isset($medals[$position])) return e((string)$position);
+    if (!isset($medals[$position])) return '<span class="rank-number">'.e((string)$position).'</span>';
     return '<span class="rank-medal" role="img" aria-label="Plaats '.$position.'">'.$medals[$position].'</span>';
 }
 /** race_start_at is saved as a local Europe/Amsterdam DATETIME. */

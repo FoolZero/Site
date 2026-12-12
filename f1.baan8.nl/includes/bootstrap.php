@@ -44,3 +44,4 @@ require_once __DIR__ . '/results.php';
 require_once __DIR__ . '/ai_results.php';
 require_once __DIR__ . '/f1_auto_source.php';
 require_once __DIR__ . '/mailer.php';
+require_once __DIR__ . '/admin_testing.php';

@@ -143,3 +143,13 @@ main a.action-link:hover,main a.action-link:focus-visible{
 .podium-row td,.podium-row td strong{font-weight:850}
 .rank-medal{display:inline-block;font-size:1.55rem;line-height:1.1;vertical-align:middle;white-space:nowrap}
 .podium-card,.podium-card h3,.podium-card .badge{font-weight:850}
+/* V17: aligned position rail in every ranking. */
+.rank-cell,table td:has(> .rank-medal),table td:has(> .rank-number){min-width:3.6rem;width:3.6rem;text-align:center;vertical-align:middle;font-variant-numeric:tabular-nums}
+.rank-medal,.rank-number{display:inline-flex;align-items:center;justify-content:center;width:2.35rem;min-width:2.35rem;min-height:2.35rem;line-height:1.1;text-align:center}
+.rank-number{font-weight:700;font-size:1rem}
+.recap-winner-name .rank-medal,.recap-winner-name .rank-number{flex:0 0 2.35rem}
+.season-standings{align-items:start}.season-standings .card{min-width:0}.season-standings table{font-variant-numeric:tabular-nums}
+.site-nav .season-link{border:1px solid #6991b9;border-radius:8px;background:#1b354f;color:#eaf7ff;font-weight:800}
+@media(max-width:800px){.season-standings{grid-template-columns:1fr}}
+
+.test-panel form{display:inline-block;margin:.5rem 1rem .5rem 0}.test-panel .danger-button{background:#9b2732;border-color:#e36c76;color:white}

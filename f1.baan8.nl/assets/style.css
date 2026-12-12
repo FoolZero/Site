@@ -152,4 +152,13 @@ main a.action-link:hover,main a.action-link:focus-visible{
 .site-nav .season-link{border:1px solid #6991b9;border-radius:8px;background:#1b354f;color:#eaf7ff;font-weight:800}
 @media(max-width:800px){.season-standings{grid-template-columns:1fr}}
 
+/* V18: a driver is typographically identical whether the Wikipedia link is
+   fresh, visited, hovered, focused, or absent. Focus remains accessible. */
+main a.driver-wiki:link,main a.driver-wiki:visited,
+main a.driver-wiki:hover,main a.driver-wiki:active,main a.driver-wiki:focus{
+  color:inherit!important;text-decoration:none!important;font:inherit!important;font-weight:inherit!important;
+  font-style:inherit!important;letter-spacing:inherit!important;text-transform:inherit!important;
+  background:transparent;border:0;box-shadow:none;
+}
+
 .test-panel form{display:inline-block;margin:.5rem 1rem .5rem 0}.test-panel .danger-button{background:#9b2732;border-color:#e36c76;color:white}

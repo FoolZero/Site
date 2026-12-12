@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 const F1_RACE_POINTS = [1=>25,2=>18,3=>15,4=>12,5=>10,6=>8,7=>6,8=>4,9=>2,10=>1];
 const F1_SPRINT_POINTS = [1=>8,2=>7,3=>6,4=>5,5=>4,6=>3,7=>2,8=>1];
+require_once __DIR__.'/championship_points.php';
 
 /** Positions are a contiguous 1..N classification; non-finish statuses have no rank. */
 function validate_driver_results(array $posted, array $allowedDriverIds): array {
@@ -34,7 +35,7 @@ function recalculate_constructors(PDO $pdo,int $raceId,string $event): void {
     if(!in_array($event,['race','sprint'],true)) return;
     $q=$pdo->prepare('SELECT season FROM races WHERE id=?');$q->execute([$raceId]);$season=(int)$q->fetchColumn();
     if(!$season) throw new RuntimeException('Race niet gevonden.');
-    $q=$pdo->prepare('SELECT t.id AS team_id, rr.finish_position FROM driver_season_entries e JOIN teams t ON t.id=e.team_id JOIN race_results rr ON rr.driver_id=e.driver_id AND rr.race_id=? AND rr.event_type=? AND rr.status=\'classified\' WHERE e.season=? ORDER BY rr.finish_position');
+    $q=$pdo->prepare('SELECT t.id AS team_id, rr.finish_position, rr.status FROM driver_season_entries e JOIN teams t ON t.id=e.team_id JOIN race_results rr ON rr.driver_id=e.driver_id AND rr.race_id=? AND rr.event_type=? AND rr.status=\'classified\' WHERE e.season=? ORDER BY rr.finish_position');
     $q->execute([$raceId,$event,$season]);$rows=$q->fetchAll();
     $pdo->prepare('DELETE FROM team_event_results WHERE race_id=? AND event_type=?')->execute([$raceId,$event]);
     // A partially entered classification must not become an official constructor ranking.
@@ -46,9 +47,10 @@ function recalculate_constructors(PDO $pdo,int $raceId,string $event): void {
     if((int)$enteredStmt->fetchColumn()!==$numberOfDrivers || count($rows)<3) return;
     $q=$pdo->prepare('SELECT t.id FROM teams t JOIN driver_season_entries e ON e.team_id=t.id WHERE e.season=? GROUP BY t.id');$q->execute([$season]);
     $stats=[];foreach($q->fetchAll(PDO::FETCH_COLUMN) as $id)$stats[(int)$id]=['points'=>0,'finishes'=>[]];
-    $scale=$event==='sprint'?F1_SPRINT_POINTS:F1_RACE_POINTS;
     $factorStmt=$pdo->prepare('SELECT point_factor FROM race_event_factors WHERE race_id=? AND event_type=?');$factorStmt->execute([$raceId,$event]);$storedFactor=$factorStmt->fetchColumn();$factor=$storedFactor===false?1:(float)$storedFactor;
-    foreach($rows as $r){$id=(int)$r['team_id'];$pos=(int)$r['finish_position'];$stats[$id]['points']+=($scale[$pos]??0)*$factor;$stats[$id]['finishes'][]=$pos;}
+    $teamPoints=f1_constructor_event_points($rows,$event,$factor);
+    foreach($rows as $r){$id=(int)$r['team_id'];$pos=(int)$r['finish_position'];$stats[$id]['finishes'][]=$pos;}
+    foreach($teamPoints as $id=>$points)$stats[$id]['points']=$points;
     // F1 countback: points then number of P1, P2, ...; exact ties use stable team id for unique UI slots.
     uasort($stats,static function($a,$b){
         if($a['points']!==$b['points'])return $b['points']<=>$a['points'];

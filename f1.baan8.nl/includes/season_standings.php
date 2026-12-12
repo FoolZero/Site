@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/results.php';
 
 /** Results of completed race events only; constructor and driver points share one scale. */
 function season_championship(PDO $pdo,int $season=2027,?DateTimeImmutable $now=null): array {
@@ -28,11 +29,10 @@ function season_championship(PDO $pdo,int $season=2027,?DateTimeImmutable $now=n
             if(count($entries)!==count($people)||!count($entries))continue;
             $positions=[];foreach($entries as $row)if($row['status']==='classified')$positions[(int)$row['finish_position']]=(int)$row['driver_id'];
             if(!isset($positions[1],$positions[2],$positions[3]))continue;
-            $scale=$event==='sprint'?F1_SPRINT_POINTS:F1_RACE_POINTS;
             $factor=$factorMap[$event]??1.0;
             foreach($positions as $place=>$driverId){
                 if(!isset($driverTeam[$driverId]))continue;
-                $points=($scale[$place]??0)*$factor;$teamId=$driverTeam[$driverId];
+                $points=f1_event_driver_points($event,$place,$factor);$teamId=$driverTeam[$driverId];
                 $wdc[$driverId]['points']+=$points;$wcc[$teamId]['points']+=$points;
                 if($event==='race' && $place===1){$wdc[$driverId]['wins']++;$wcc[$teamId]['wins']++;}
             }
@@ -47,10 +47,11 @@ function season_championship(PDO $pdo,int $season=2027,?DateTimeImmutable $now=n
         $factors->execute([(int)$latest['id']]);$factorMap=[];foreach($factors as $f)$factorMap[$f['event_type']]=(float)$f['point_factor'];
         foreach(['sprint','race'] as $event){
             $rows=$lastRows[$event]??[];if(count($rows)!==count($people))continue;
-            $scale=$event==='sprint'?F1_SPRINT_POINTS:F1_RACE_POINTS;$factor=$factorMap[$event]??1.0;
+            if(count(array_filter($rows,static fn($row)=>$row['status']==='classified' && in_array((int)$row['finish_position'],[1,2,3],true)))!==3)continue;
+            $factor=$factorMap[$event]??1.0;
             foreach($rows as $row){if($row['status']!=='classified')continue;
                 $id=(int)$row['driver_id'];if(!isset($driverTeam[$id]))continue;
-                $points=($scale[(int)$row['finish_position']]??0)*$factor;
+                $points=f1_event_driver_points($event,(int)$row['finish_position'],$factor);
                 $wdc[$id]['last_points']+=$points;$wcc[$driverTeam[$id]]['last_points']+=$points;
             }
         }

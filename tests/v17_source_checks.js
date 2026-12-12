@@ -3,14 +3,15 @@ const root=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'
 const checks=[
 ['one open calendar race',read('f1.baan8.nl/calendar.php'),['next_predictable_race','nextPredictable','Nog niet beschikbaar voor voorspellen']],
 ['fraction formatting',read('f1.baan8.nl/admin.php'),['f1_points($team[\'points\'])','point_factor']],
-['partial championship scoring',read('f1.baan8.nl/includes/results.php'),['point_factor','*$factor']],
+['partial championship scoring',read('f1.baan8.nl/includes/results.php'),['point_factor','f1_constructor_event_points']],
+['shared championship point factor',read('f1.baan8.nl/includes/championship_points.php'),['*$factor','F1_RACE_POINTS','F1_SPRINT_POINTS']],
 ['dummy buttons disabled by default',read('f1_hidden/config.php'),["'enabled' => false"]],
 ['test tools guard and confirmation',read('f1.baan8.nl/actions/admin_test_tools.php'),['require_admin();verify_csrf();require_testing_environment();','reset_confirmation_valid','DELETE FROM predictions','dummy_scores','dummy_results']],
 ['double prompt',read('f1.baan8.nl/assets/app.js'),['Weet je het zeker?','Weet je het heel, heel zeker?','first!==\'OK!\'','second!==\'OK!\'']],
 ['text export',read('f1.baan8.nl/actions/admin_export_predictions.php'),['NIET VOORSPELD','text/plain','Content-Disposition: attachment']],
 ['race ranking',read('f1.baan8.nl/admin.php'),['admin_race_score_overview','Behaalde voorspelpunten','ranking_position($rank)']],
 ['season standings',read('f1.baan8.nl/season.php'),['WDC','WCC','abbreviation','last_points']],
-['season has completed-event filter',read('f1.baan8.nl/includes/season_standings.php'),['weekend_end','last_points','F1_RACE_POINTS','point_factor']],
+['season has completed-event filter',read('f1.baan8.nl/includes/season_standings.php'),['weekend_end','last_points','f1_event_driver_points','point_factor']],
 ['aligned positions',read('f1.baan8.nl/assets/style.css'),['.rank-number','text-align:center']],
 ['2027 driver abbreviations',read('f1.baan8.nl/admin.php'),["$d['abbreviation']"]],
 ['migration',read('f1_hidden/database/upgrade_v16_to_v17.sql'),['CREATE TABLE IF NOT EXISTS race_event_factors']]

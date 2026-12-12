@@ -33,6 +33,18 @@ check((int)next_predictable_race($predictionRaces,new DateTimeImmutable('2027-03
 check((int)next_predictable_race($predictionRaces,new DateTimeImmutable('2027-03-12'))['id']===2,'next open race after weekend starts');
 check((int)next_predictable_race($predictionRaces,new DateTimeImmutable('2027-03-20'))['id']===3,'skip all closed races');
 check(next_predictable_race($predictionRaces,new DateTimeImmutable('2027-04-03'))===null,'no predictions after final race starts');
+$adminRaces=[
+    ['id'=>101,'weekend_start'=>'2027-03-12','weekend_end'=>'2027-03-14','prediction_deadline_at'=>'2027-03-12 10:00:00'],
+    ['id'=>102,'weekend_start'=>'2027-03-19','weekend_end'=>'2027-03-21','prediction_deadline_at'=>'2027-03-19 10:00:00'],
+    ['id'=>103,'weekend_start'=>'2027-04-02','weekend_end'=>'2027-04-04','prediction_deadline_at'=>'2027-04-02 10:00:00'],
+];
+check((int)default_admin_race($adminRaces,new DateTimeImmutable('2027-03-13'))['id']===102,'admin defaults to earliest non-closed race');
+check((int)selected_admin_race($adminRaces,101,new DateTimeImmutable('2027-03-13'))['id']===101,'explicit admin race selection preserved');
+check((int)selected_admin_race($adminRaces,999,new DateTimeImmutable('2027-03-13'))['id']===102,'invalid admin selection uses default');
+check((int)default_admin_race($adminRaces,new DateTimeImmutable('2027-03-19 11:00:00'))['id']===103,'admin skips newly closed race');
+check((int)default_admin_race($adminRaces,new DateTimeImmutable('2027-04-03'))['id']===103,'admin falls back to current race when all closed');
+check((int)default_admin_race($adminRaces,new DateTimeImmutable('2027-05-01'))['id']===103,'admin falls back to final race after season');
+check(default_admin_race([])===null,'empty race list safely handled');
 check(str_contains(ranking_position(1),'🥇') && str_contains(ranking_position(2),'🥈') && str_contains(ranking_position(3),'🥉'),'podium medal icons');
 check(str_contains(ranking_position(4),'rank-number') && str_contains(ranking_position(4),'>4<'),'other ranks remain numeric and aligned');
 check(array_sum(F1_RACE_POINTS)===101,'GP scale');

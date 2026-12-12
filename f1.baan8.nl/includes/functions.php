@@ -79,6 +79,24 @@ function next_calendar_race(array $races, ?DateTimeImmutable $now=null): ?array 
     }
     return null;
 }
+/** Prefer the earliest race with predictions still open on both admin tabs.
+ * Once all prediction periods have closed, show the next calendar race, or
+ * the final race after the season, rather than jumping back to round one.
+ */
+function default_admin_race(array $races, ?DateTimeImmutable $now=null): ?array {
+    return next_predictable_race($races,$now)
+        ?? next_calendar_race($races,$now)
+        ?? ($races ? $races[array_key_last($races)] : null);
+}
+/** An explicit, valid selection must never be replaced by the default. */
+function selected_admin_race(array $races, ?int $requestedId=null, ?DateTimeImmutable $now=null): ?array {
+    if ($requestedId !== null) {
+        foreach ($races as $race) {
+            if ((int)$race['id'] === $requestedId) return $race;
+        }
+    }
+    return default_admin_race($races,$now);
+}
 /** Keep only races whose weekend has not yet ended in the configured timezone. */
 function upcoming_calendar_races(array $races, ?DateTimeImmutable $now=null): array {
     $now ??= new DateTimeImmutable('now');

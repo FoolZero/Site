@@ -1,12 +1,11 @@
-<?php require __DIR__.'/includes/bootstrap.php';require_admin();$tab=(string)($_GET['tab']??'results');$tabs=['results'=>'Resultaten','users'=>'Gebruikers','external'=>'Externe data & e-mail','changelog'=>'Changelog','testing'=>'Testfuncties'];if(!array_key_exists($tab,$tabs))$tab='results';$pageTitle='Beheer';require __DIR__.'/includes/header.php';?><section class="hero"><div class="hero-copy"><span class="eyebrow">Administrator</span><h1>Beheer<span class="accent">centrum</span></h1><p>Resultaten, accounts, externe gegevens en auditlog in één afgeschermde omgeving.</p></div><div class="stat-card card"><div class="stat"><strong><?=e(user()['username'])?></strong><span class="muted">Ingelogde administrator</span></div></div></section><nav class="admin-tabs section" aria-label="Beheeronderdelen"><?php foreach($tabs as $k=>$label):?><a class="admin-tab <?=$tab===$k?'active':''?>" href="admin.php?tab=<?=e($k)?>" <?=$tab===$k?'aria-current="page"':''?>><?=e($label)?></a><?php endforeach;?></nav>
+<?php require __DIR__.'/includes/bootstrap.php';require_admin();$tab=(string)($_GET['tab']??'results');$tabs=['results'=>'Resultaten','users'=>'Gebruikers','external'=>'Externe data & e-mail','changelog'=>'Changelog','testing'=>'Testfuncties'];if(!array_key_exists($tab,$tabs))$tab='results';$pageTitle='Beheer';require __DIR__.'/includes/header.php';?><section class="hero"><div class="hero-copy"><span class="eyebrow">Administrator</span><h1>Beheer<span class="accent">centrum</span></h1><p>Resultaten, accounts, externe gegevens en auditlog in één afgeschermde omgeving.</p></div><div class="stat-card card"><div class="stat"><strong><?=e(user()['username'])?></strong><span class="muted">Ingelogde administrator</span></div></div></section><nav class="admin-tabs section" aria-label="Beheeronderdelen"><?php foreach($tabs as $k=>$label):?><a class="admin-tab <?=$tab===$k?'active':''?>" href="admin.php?tab=<?=e($k)?><?=isset($_GET['race_id'])&&in_array($k,['results','testing'],true)?'&amp;race_id='.(int)$_GET['race_id']:''?>" <?=$tab===$k?'aria-current="page"':''?>><?=e($label)?></a><?php endforeach;?></nav>
 <?php if($tab==='results'):
     require_once __DIR__.'/includes/admin_race_scores.php';
     require_once __DIR__.'/includes/admin_testing.php';
     $races=$pdo->query('SELECT * FROM races WHERE season=2027 ORDER BY round_number')->fetchAll();
-    $raceId=(int)($_GET['race_id']??($races[0]['id']??0));
+    $race=selected_admin_race($races,isset($_GET['race_id'])?(int)$_GET['race_id']:null);
     $event=(string)($_GET['event']??'race');
     if(!in_array($event,['sprint_qualifying','sprint','qualifying','race'],true))$event='race';
-    $race=current(array_filter($races,fn($r)=>(int)$r['id']===$raceId))?:($races[0]??null);
     if(!$race)throw new RuntimeException('Geen races beschikbaar.');
     $raceId=(int)$race['id'];
     $raceScores=admin_race_score_overview($pdo,$raceId);
@@ -60,19 +59,19 @@ if($hasPreview)$val=$preview['results'][$d['id']]??'N/A';
 <div class="table-wrap"><table><tr><th>Tijd</th><th>Ontvanger</th><th>Onderwerp</th><th>Status</th><th>Fout</th></tr><?php foreach($mail as $m):?><tr><td><?=e($m['created_at'])?></td><td><?=e($m['recipient'])?></td><td><?=e($m['subject'])?></td><td><?=e($m['status'])?></td><td><?=e($m['error_message'])?></td></tr><?php endforeach;?></table></div></section>
 <?php elseif($tab==='testing'):
     $races=$pdo->query('SELECT * FROM races WHERE season=2027 ORDER BY round_number')->fetchAll();
-    $raceId=(int)($_GET['race_id']??($races[0]['id']??0));
-    if(!in_array($raceId,array_map(static fn($r)=>(int)$r['id'],$races),true))$raceId=(int)($races[0]['id']??0);
+    $testRace=selected_admin_race($races,isset($_GET['race_id'])?(int)$_GET['race_id']:null);
+    $raceId=(int)($testRace['id']??0);
     $available=testing_enabled();
 ?>
 <section class="section card test-panel">
 <h2>Testfuncties (alleen administrators)</h2>
-<?php if($available):?><p class="badge amber">Testmodus is actief. Dummygegevens kunnen bestaande voorspellingen en uitslagen overschrijven. Een reset verwijdert ALLE voorspellingen en deelnemersscores.</p>
+<?php if($available):?><p class="badge amber">Testmodus is actief. Fictieve testgegevens kunnen bestaande voorspellingen en uitslagen overschrijven. Een reset verwijdert ALLE voorspellingen en deelnemersscores.</p>
 <?php else:?><p class="badge amber">Testmodus staat uit. De functies zijn zichtbaar, maar geblokkeerd totdat <code>testing.enabled</code> uitsluitend in een aparte testomgeving wordt ingeschakeld in <code>../f1_hidden/config.php</code>.</p><?php endif;?>
 <form method="get" action="admin.php" class="test-race-picker"><input type="hidden" name="tab" value="testing"><label for="test_race_id">Race voor tests</label><select id="test_race_id" name="race_id" onchange="this.form.submit()"><?php foreach($races as $r):?><option value="<?=$r['id']?>" <?=$raceId===(int)$r['id']?'selected':''?>><?=e($r['round_number'].' · '.$r['country'])?></option><?php endforeach;?></select><noscript><button type="submit" class="secondary">Kiezen</button></noscript></form>
 <div class="test-actions">
-<form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="race_id" value="<?=$raceId?>"><input type="hidden" name="mode" value="dummy_predictions"><button <?=$available?'':'disabled'?>>Dummy-voorspellingen voor alle deelnemers</button></form>
-<form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="race_id" value="<?=$raceId?>"><input type="hidden" name="mode" value="dummy_scores"><button <?=$available?'':'disabled'?>>Dummy-scores voor alle deelnemers</button></form>
-<form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="race_id" value="<?=$raceId?>"><input type="hidden" name="mode" value="dummy_results"><button <?=$available?'':'disabled'?>>Dummy-uitslagen voor eerstvolgende race</button></form>
+<form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="race_id" value="<?=$raceId?>"><input type="hidden" name="mode" value="dummy_predictions"><button <?=$available?'':'disabled'?>>Testvoorspellingen voor alle deelnemers</button></form>
+<form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="race_id" value="<?=$raceId?>"><input type="hidden" name="mode" value="dummy_scores"><button <?=$available?'':'disabled'?>>Testscores voor alle deelnemers</button></form>
+<form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="race_id" value="<?=$raceId?>"><input type="hidden" name="mode" value="dummy_results"><button <?=$available?'':'disabled'?>>Testuitslagen voor de race</button></form>
 <form method="post" action="actions/admin_test_tools.php" data-double-reset><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="race_id" value="<?=$raceId?>"><input type="hidden" name="mode" value="reset"><input type="hidden" name="confirm_one"><input type="hidden" name="confirm_two"><button class="danger-button" <?=$available?'':'disabled'?>>Alle voorspellingen en scores resetten</button></form>
 </div></section>
 <?php elseif($tab==='changelog'):$log=$pdo->query('SELECT c.*,u.username FROM admin_changelog c LEFT JOIN users u ON u.id=c.actor_user_id ORDER BY c.created_at DESC LIMIT 250')->fetchAll();?><section class="card" style="max-width:none"><h2>Beheerchangelog</h2><p class="muted">De 250 recentste regels worden hieronder getoond. De CSV-export bevat de volledige changelog, ook oudere regels.</p>

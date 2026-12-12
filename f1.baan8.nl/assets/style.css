@@ -181,8 +181,11 @@ table th.rank-cell,table td.rank-cell{
 }
 .rank-medal,.rank-number{display:inline-grid;place-items:center;width:2.35rem;min-width:2.35rem;min-height:2.35rem;margin-inline:auto;vertical-align:middle}
 .test-race-picker{display:block!important;max-width:420px;margin-block:1rem!important}
-.test-actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
-.test-panel .test-actions form{margin:0;display:block}
+.test-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;align-items:stretch}
+.test-panel .test-actions form{margin:0;display:block;min-width:0}
+.test-panel .test-actions button{width:100%;height:100%;min-height:4rem;white-space:normal}
+@media(max-width:1000px){.test-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.test-actions{grid-template-columns:1fr}}
 .changelog-actions{display:flex;flex-wrap:wrap;gap:1rem;align-items:end;margin-bottom:1.25rem}
 .changelog-actions form{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end;margin:0}
 .changelog-actions label{margin:0}

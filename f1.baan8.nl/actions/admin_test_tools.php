@@ -23,14 +23,11 @@ try {
         audit($pdo,'test.dummy_scores','races',$raceId,[],['participants'=>$count]);
         $message=$count.' dummy-scores ingevuld voor de gekozen race.';
     } else {
-        // 'Eerstvolgende events' means the next upcoming weekend, not a past selection.
-        $all=$pdo->query('SELECT * FROM races WHERE season=2027 ORDER BY round_number')->fetchAll();
-        $next=next_calendar_race($all);
-        if(!$next)throw new RuntimeException('Er is geen aankomend raceweekend meer.');
-        $raceId=(int)$next['id'];
+        // Generate only for the race explicitly chosen on the Testfuncties tab.
+        // create_dummy_results validates the season and race inside the transaction.
         $count=create_dummy_results($pdo,$raceId);
         audit($pdo,'test.dummy_results','races',$raceId,[],['events'=>$count]);
-        $message=$count.' dummy-uitslagen gegenereerd en voorspelscores herberekend.';
+        $message=$count.' onderdelen met fictieve testuitslagen gegenereerd voor de geselecteerde race; voorspelscores herberekend.';
     }
     $pdo->commit();flash('success',$message);
 } catch(Throwable $e){

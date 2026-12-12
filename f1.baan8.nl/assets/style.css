@@ -256,3 +256,21 @@ a:link,a:visited,a:hover,a:active,a:focus-visible{text-decoration:none;text-deco
 
 /* The open race location uses the same display typography as the heading. */
 .participants-next-location{display:block;font:inherit;line-height:1.25;color:var(--red2);margin-top:.35em;overflow-wrap:anywhere}
+
+/* V27: the rules remain accessible, but the help icon is the final menu item. */
+.site-nav .scoring-help-link{display:inline-flex;align-items:center;justify-content:center;min-width:2.25rem;min-height:2.25rem;margin-left:.35rem;padding:.3rem .65rem;border:2px solid #a9c2dc;border-radius:999px;background:#1b354f;color:#fff;font-size:1.2rem;font-weight:900;line-height:1;text-decoration:none}
+.site-nav .scoring-help-link:hover,.site-nav .scoring-help-link:focus-visible,.site-nav .scoring-help-link[aria-current="page"]{background:var(--red);border-color:#fff;color:#fff}
+
+/* V27: predictions for each participant can be expanded independently.
+   Only the signed-in participant's entry starts open. */
+.participant-card>summary.participant-summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;list-style:none;cursor:pointer;min-height:3.25rem}
+.participant-card>summary.participant-summary::-webkit-details-marker{display:none}
+.participant-card>summary.participant-summary::marker{content:""}
+.participant-card>summary.participant-summary:focus-visible{outline:3px solid #ffd167;outline-offset:4px;border-radius:6px}
+.participant-card .participant-identity{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.8rem;min-width:0;font-size:1.35rem;font-weight:800;overflow-wrap:anywhere}
+.participant-card .participant-toggle-label{display:inline-flex;align-items:center;gap:.55rem;flex-shrink:0;color:#dce7f2;font-size:.85rem;font-weight:700}
+.participant-card .participant-toggle-label::after{content:"▾";font-size:1.1rem;transition:transform .15s ease}
+.participant-card[open] .participant-toggle-label::after{transform:rotate(180deg)}
+.participant-card .participant-content{margin-top:1rem;padding-top:.85rem;border-top:1px solid var(--line)}
+@media(max-width:800px){.site-nav .scoring-help-link{align-self:flex-end;margin:.3rem 1rem}.participant-card .participant-identity{font-size:1.05rem}}
+@media(prefers-reduced-motion:reduce){.participant-card .participant-toggle-label::after{transition:none}}

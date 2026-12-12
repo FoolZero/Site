@@ -24,7 +24,7 @@ function season_entered_results(PDO $pdo,int $season=2027): array {
     $driverCount->execute([$season]);$expected=(int)$driverCount->fetchColumn();
     $sql="SELECT r.id AS race_id,r.round_number,r.country,r.weekend_end,r.is_sprint,
                  rr.event_type,rr.driver_id,rr.finish_position,rr.status,
-                 d.display_name,d.abbreviation,d.car_number,t.name AS team
+                 d.display_name,d.abbreviation,d.car_number,t.name AS team,t.abbreviation AS team_abbreviation
           FROM races r JOIN race_results rr ON rr.race_id=r.id
           JOIN driver_season_entries e ON e.driver_id=rr.driver_id AND e.season=r.season
           JOIN drivers d ON d.id=rr.driver_id JOIN teams t ON t.id=e.team_id
@@ -49,12 +49,12 @@ function season_entered_results(PDO $pdo,int $season=2027): array {
 
 /** All complete stored results count immediately, even before their scheduled weekend. */
 function season_championship(PDO $pdo,int $season=2027): array {
-    $drivers=$pdo->prepare('SELECT d.id,d.display_name,d.abbreviation,d.car_number,t.id AS team_id,t.name AS team_name FROM driver_season_entries e JOIN drivers d ON d.id=e.driver_id JOIN teams t ON t.id=e.team_id WHERE e.season=? ORDER BY d.last_name,d.id');
+    $drivers=$pdo->prepare('SELECT d.id,d.display_name,d.abbreviation,d.car_number,t.id AS team_id,t.name AS team_name,t.abbreviation AS team_abbreviation FROM driver_season_entries e JOIN drivers d ON d.id=e.driver_id JOIN teams t ON t.id=e.team_id WHERE e.season=? ORDER BY d.last_name,d.id');
     $drivers->execute([$season]);$people=$drivers->fetchAll();
     $wdc=[];$wcc=[];$driverTeam=[];
     foreach($people as $p){$id=(int)$p['id'];$team=(int)$p['team_id'];$driverTeam[$id]=$team;
-        $wdc[$id]=['id'=>$id,'name'=>$p['display_name'],'abbreviation'=>$p['abbreviation'],'car_number'=>$p['car_number'],'team'=>$p['team_name'],'points'=>0.0,'last_points'=>0.0,'wins'=>0];
-        $wcc[$team]=['id'=>$team,'name'=>$p['team_name'],'points'=>0.0,'last_points'=>0.0,'wins'=>0];
+        $wdc[$id]=['id'=>$id,'name'=>$p['display_name'],'abbreviation'=>$p['abbreviation'],'car_number'=>$p['car_number'],'team'=>$p['team_name'],'team_abbreviation'=>$p['team_abbreviation'],'points'=>0.0,'last_points'=>0.0,'wins'=>0];
+        $wcc[$team]=['id'=>$team,'name'=>$p['team_name'],'abbreviation'=>$p['team_abbreviation'],'points'=>0.0,'last_points'=>0.0,'wins'=>0];
     }
     $stmt=$pdo->prepare('SELECT * FROM races WHERE season=? ORDER BY round_number');$stmt->execute([$season]);$races=$stmt->fetchAll();
     $events=$pdo->prepare("SELECT event_type,driver_id,finish_position,status FROM race_results WHERE race_id=? AND event_type IN ('race','sprint')");

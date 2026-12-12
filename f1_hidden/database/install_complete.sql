@@ -9,7 +9,7 @@ USE db_f1;
 
 CREATE TABLE users(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,username VARCHAR(80) NOT NULL UNIQUE,email VARCHAR(190) NOT NULL UNIQUE,first_name VARCHAR(80) NULL,middle_name VARCHAR(40) NULL,last_name VARCHAR(80) NULL,display_name VARCHAR(120),password_hash VARCHAR(255),role ENUM('user','admin') NOT NULL DEFAULT 'user',is_active TINYINT(1) NOT NULL DEFAULT 1,must_change_password TINYINT(1) NOT NULL DEFAULT 0,email_verified_at DATETIME,avatar_filename VARCHAR(255),last_login_at DATETIME,created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP);
 CREATE TABLE account_tokens(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,purpose ENUM('invite','reset') NOT NULL,token_hash CHAR(64) NOT NULL UNIQUE,expires_at DATETIME NOT NULL,used_at DATETIME,created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,INDEX(purpose,expires_at));
-CREATE TABLE teams(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,team_ref VARCHAR(80) NOT NULL UNIQUE,name VARCHAR(120) NOT NULL,color_hex CHAR(7),active_season SMALLINT UNSIGNED NOT NULL);
+CREATE TABLE teams(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,team_ref VARCHAR(80) NOT NULL UNIQUE,name VARCHAR(120) NOT NULL,abbreviation CHAR(3) NOT NULL,color_hex CHAR(7),active_season SMALLINT UNSIGNED NOT NULL);
 CREATE TABLE drivers(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,driver_ref VARCHAR(100) NOT NULL UNIQUE,first_name VARCHAR(80) NOT NULL,last_name VARCHAR(80) NOT NULL,display_name VARCHAR(170) NOT NULL,abbreviation CHAR(3),nationality CHAR(3),car_number TINYINT UNSIGNED);
 CREATE TABLE driver_season_entries(season SMALLINT UNSIGNED NOT NULL,driver_id INT UNSIGNED NOT NULL,team_id INT UNSIGNED NOT NULL,PRIMARY KEY(season,driver_id),FOREIGN KEY(driver_id) REFERENCES drivers(id),FOREIGN KEY(team_id) REFERENCES teams(id));
 CREATE TABLE driver_season_numbers(season SMALLINT UNSIGNED NOT NULL,driver_ref VARCHAR(100) NOT NULL,car_number TINYINT UNSIGNED NOT NULL,is_champion_number TINYINT(1) NOT NULL DEFAULT 0,note VARCHAR(255),PRIMARY KEY(season,driver_ref));
@@ -2514,17 +2514,17 @@ INSERT INTO historical_constructor_standings(season,position,constructor_ref,con
 (2026,9,'williams','Williams',16),
 (2026,10,'aston-martin','Aston Martin',7),
 (2026,11,'cadillac','Cadillac',0);
-INSERT INTO teams(team_ref,name,color_hex,active_season) VALUES('mercedes','Mercedes','#00a19c',2027);
-INSERT INTO teams(team_ref,name,color_hex,active_season) VALUES('ferrari','Ferrari','#e80020',2027);
-INSERT INTO teams(team_ref,name,color_hex,active_season) VALUES('red-bull-racing','Red Bull Racing','#3671c6',2027);
-INSERT INTO teams(team_ref,name,color_hex,active_season) VALUES('mclaren','McLaren','#ff8000',2027);
-INSERT INTO teams(team_ref,name,color_hex,active_season) VALUES('racing-bulls','Racing Bulls','#6692ff',2027);
-INSERT INTO teams(team_ref,name,color_hex,active_season) VALUES('alpine','Alpine','#ff87bc',2027);
-INSERT INTO teams(team_ref,name,color_hex,active_season) VALUES('haas','Haas F1 Team','#b6babd',2027);
-INSERT INTO teams(team_ref,name,color_hex,active_season) VALUES('audi','Audi','#f50537',2027);
-INSERT INTO teams(team_ref,name,color_hex,active_season) VALUES('williams','Williams','#64c4ff',2027);
-INSERT INTO teams(team_ref,name,color_hex,active_season) VALUES('aston-martin','Aston Martin','#229971',2027);
-INSERT INTO teams(team_ref,name,color_hex,active_season) VALUES('cadillac','Cadillac','#d1d1d1',2027);
+INSERT INTO teams(team_ref,name,abbreviation,color_hex,active_season) VALUES('mercedes','Mercedes','MER','#00a19c',2027);
+INSERT INTO teams(team_ref,name,abbreviation,color_hex,active_season) VALUES('ferrari','Ferrari','FER','#e80020',2027);
+INSERT INTO teams(team_ref,name,abbreviation,color_hex,active_season) VALUES('red-bull-racing','Red Bull Racing','RBR','#3671c6',2027);
+INSERT INTO teams(team_ref,name,abbreviation,color_hex,active_season) VALUES('mclaren','McLaren','MCL','#ff8000',2027);
+INSERT INTO teams(team_ref,name,abbreviation,color_hex,active_season) VALUES('racing-bulls','Racing Bulls','RBU','#6692ff',2027);
+INSERT INTO teams(team_ref,name,abbreviation,color_hex,active_season) VALUES('alpine','Alpine','ALP','#ff87bc',2027);
+INSERT INTO teams(team_ref,name,abbreviation,color_hex,active_season) VALUES('haas','Haas F1 Team','HAA','#b6babd',2027);
+INSERT INTO teams(team_ref,name,abbreviation,color_hex,active_season) VALUES('audi','Audi','AUD','#f50537',2027);
+INSERT INTO teams(team_ref,name,abbreviation,color_hex,active_season) VALUES('williams','Williams','WIL','#64c4ff',2027);
+INSERT INTO teams(team_ref,name,abbreviation,color_hex,active_season) VALUES('aston-martin','Aston Martin','AMR','#229971',2027);
+INSERT INTO teams(team_ref,name,abbreviation,color_hex,active_season) VALUES('cadillac','Cadillac','CAD','#d1d1d1',2027);
 INSERT INTO drivers(driver_ref,first_name,last_name,display_name,abbreviation,nationality,car_number) VALUES('kimi-antonelli','Kimi','Antonelli','Kimi Antonelli','ANT','ITA',12);
 INSERT INTO driver_season_entries(season,driver_id,team_id) SELECT 2027,d.id,t.id FROM drivers d,teams t WHERE d.driver_ref='kimi-antonelli' AND t.team_ref='mercedes';
 INSERT INTO driver_season_numbers VALUES(2027,'kimi-antonelli',12,0,'Bevestigd startnummer 2027');

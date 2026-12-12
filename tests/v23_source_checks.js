@@ -1,0 +1,23 @@
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const root=path.join(__dirname,'..'),src=p=>fs.readFileSync(path.join(root,p),'utf8');
+const cal=src('f1.baan8.nl/calendar.php'),season=src('f1.baan8.nl/season.php');
+const standings=src('f1.baan8.nl/includes/season_standings.php'),recap=src('f1.baan8.nl/includes/prediction_recap.php');
+const participants=src('f1.baan8.nl/participants.php');
+assert(participants.includes('d.abbreviation AS code') && participants.includes('t.abbreviation AS code'), 'Participant prediction overview abbreviations');
+const sql=src('f1_hidden/database/install_complete.sql'),migration=src('f1_hidden/database/upgrade_v22_to_v23.sql');
+for(const token of ['completedRaces','selectedCompletedRace','filter_input(INPUT_GET,\'race_id\',FILTER_VALIDATE_INT)','season_entered_results($pdo,2027)','enteredRound','race_id','season-event-results','Sprintkwalificatie','Sprintrace','Kwalificatie','Race'])
+  assert(cal.includes(token),`Calendar missing: ${token}`);
+assert(cal.includes("new DateTimeImmutable($r['weekend_end'].' 23:59:59') < $now"),'Only finished weekends should be selectable');
+assert(cal.includes('if(!$enteredRound)'),'Missing results must have an empty state');
+assert(cal.includes('f1_constructor_code(') && cal.includes("$row['abbreviation']"),'Calendar shows compact constructor and driver names');
+assert(standings.includes('t.abbreviation AS team_abbreviation') && standings.includes('FROM races r JOIN race_results rr'),'Results read the persisted data');
+assert(!season.includes('f1_driver_wikipedia_name($row'),'Full driver names must not render in result table');
+assert(season.includes('f1_constructor_code(') && season.includes("$row['abbreviation']"),'Season results use abbreviations');
+assert(season.includes("$t['abbreviation']"),'Constructor championship shows codes');
+for(const token of ['d.abbreviation AS name','t.abbreviation AS name'])assert(recap.includes(token),`Home recap and picks use codes: ${token}`);
+assert(sql.includes('abbreviation CHAR(3) NOT NULL') && migration.includes('ALTER TABLE teams ADD COLUMN abbreviation'),'Both fresh and existing databases supported');
+assert.equal((sql.match(/INSERT INTO teams\(team_ref,name,abbreviation,color_hex,active_season\)/g)||[]).length,11);
+const codes=[...sql.matchAll(/INSERT INTO teams\(team_ref,name,abbreviation,color_hex,active_season\) VALUES\('[^']+','[^']+','([A-Z]{3})'/g)].map(m=>m[1]);
+assert.equal(new Set(codes).size,11,'Constructor codes must be three uppercase, unique letters');
+assert(!fs.existsSync(path.join(root,'f1_hidden/config.php')),'Never package private production config');
+console.log('PASS v23: completed race calendar, abbreviations for driver and constructor results, 11 unique constructor codes, safe migration');

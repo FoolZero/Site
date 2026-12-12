@@ -115,6 +115,14 @@ function prediction_cutoff_label(array $race): string {
 function avatar_url(?string $filename): string { return $filename ? 'avatar.php?f='.rawurlencode($filename) : 'assets/avatar-default.svg'; }
 function slug(string $s): string { $s=iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$s) ?: $s; return trim(strtolower(preg_replace('/[^a-z0-9]+/i','-',$s)),'-'); }
 
+/** Three-letter constructor code; persisted for the 2027 teams and generated for unknown references. */
+function f1_constructor_code(?string $abbreviation, string $team): string {
+    $code=strtoupper(trim((string)$abbreviation));
+    if(preg_match('/^[A-Z]{3}$/D',$code))return $code;
+    $letters=preg_replace('/[^A-Z]/','',strtoupper(iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$team) ?: $team));
+    return substr(str_pad((string)$letters,3,'X'),0,3);
+}
+
 /** Laat alleen daadwerkelijk toegekende fracties zien (bijv. 25,5 of 12,25). */
 function f1_points(string|int|float|null $points): string {
     if ($points === null) return '–';

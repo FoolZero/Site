@@ -9,10 +9,10 @@ function latest_result_race(PDO $pdo): ?array {
 
 /** Id-keyed podiums for each available event; only complete top threes are displayed. */
 function race_podiums(PDO $pdo, int $raceId): array {
-    $q=$pdo->prepare("SELECT rr.event_type,rr.finish_position AS position,rr.driver_id AS contestant_id,d.display_name AS name FROM race_results rr JOIN drivers d ON d.id=rr.driver_id WHERE rr.race_id=? AND rr.status='classified' AND rr.finish_position BETWEEN 1 AND 3 ORDER BY rr.event_type,rr.finish_position");
+    $q=$pdo->prepare("SELECT rr.event_type,rr.finish_position AS position,rr.driver_id AS contestant_id,d.abbreviation AS name FROM race_results rr JOIN drivers d ON d.id=rr.driver_id WHERE rr.race_id=? AND rr.status='classified' AND rr.finish_position BETWEEN 1 AND 3 ORDER BY rr.event_type,rr.finish_position");
     $q->execute([$raceId]);$podiums=['drivers'=>[], 'teams'=>[]];
     foreach($q as $r)$podiums['drivers'][$r['event_type']][(int)$r['position']]=['id'=>(int)$r['contestant_id'],'name'=>$r['name']];
-    $q=$pdo->prepare('SELECT ter.event_type,ter.position,ter.team_id AS contestant_id,t.name FROM team_event_results ter JOIN teams t ON t.id=ter.team_id WHERE ter.race_id=? AND ter.position BETWEEN 1 AND 3 ORDER BY ter.event_type,ter.position');
+    $q=$pdo->prepare('SELECT ter.event_type,ter.position,ter.team_id AS contestant_id,t.abbreviation AS name FROM team_event_results ter JOIN teams t ON t.id=ter.team_id WHERE ter.race_id=? AND ter.position BETWEEN 1 AND 3 ORDER BY ter.event_type,ter.position');
     $q->execute([$raceId]);
     foreach($q as $r)$podiums['teams'][$r['event_type']][(int)$r['position']]=['id'=>(int)$r['contestant_id'],'name'=>$r['name']];
     foreach($podiums as $kind=>&$events){
@@ -37,10 +37,10 @@ function race_prediction_winners(PDO $pdo, int $raceId): array {
 
 function prediction_choices(PDO $pdo, int $predictionId): array {
     $data=['drivers'=>[],'teams'=>[]];
-    $q=$pdo->prepare('SELECT c.event_type,c.position,c.driver_id AS contestant_id,d.display_name AS name FROM prediction_driver_choices c JOIN drivers d ON d.id=c.driver_id WHERE c.prediction_id=?');
+    $q=$pdo->prepare('SELECT c.event_type,c.position,c.driver_id AS contestant_id,d.abbreviation AS name FROM prediction_driver_choices c JOIN drivers d ON d.id=c.driver_id WHERE c.prediction_id=?');
     $q->execute([$predictionId]);
     foreach($q as $r)$data['drivers'][$r['event_type']][(int)$r['position']]=['id'=>(int)$r['contestant_id'],'name'=>$r['name']];
-    $q=$pdo->prepare('SELECT c.event_type,c.position,c.team_id AS contestant_id,t.name FROM prediction_team_choices c JOIN teams t ON t.id=c.team_id WHERE c.prediction_id=?');
+    $q=$pdo->prepare('SELECT c.event_type,c.position,c.team_id AS contestant_id,t.abbreviation AS name FROM prediction_team_choices c JOIN teams t ON t.id=c.team_id WHERE c.prediction_id=?');
     $q->execute([$predictionId]);
     foreach($q as $r)$data['teams'][$r['event_type']][(int)$r['position']]=['id'=>(int)$r['contestant_id'],'name'=>$r['name']];
     return $data;

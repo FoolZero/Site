@@ -5,8 +5,24 @@ $allRaces=$pdo->query("SELECT * FROM races WHERE season=2027 ORDER BY round_numb
 $nextRace=next_calendar_race($allRaces);
 $nextPredictable=next_predictable_race($allRaces);
 $races=upcoming_calendar_races($allRaces);
+$now=new DateTimeImmutable('now');
+$completedRaces=array_values(array_filter($allRaces,static fn(array $r):bool=>
+    new DateTimeImmutable($r['weekend_end'].' 23:59:59') < $now
+));
+$selectedCompletedRace=null;
+$enteredRound=null;
+$requestedRaceId=filter_input(INPUT_GET,'race_id',FILTER_VALIDATE_INT);
+if($requestedRaceId && $completedRaces){
+    foreach($completedRaces as $r)if((int)$r['id']===$requestedRaceId){$selectedCompletedRace=$r;break;}
+    if($selectedCompletedRace){
+        require_once __DIR__.'/includes/season_standings.php';
+        foreach(season_entered_results($pdo,2027) as $round){
+            if((int)$round['race']['id']===$requestedRaceId){$enteredRound=$round;break;}
+        }
+    }
+}
 require __DIR__.'/includes/header.php'; ?>
-<section class="section calendar-intro"><span class="eyebrow">Seizoen 2027</span><h1>Race<span class="accent">kalender</span></h1><p class="muted">Alleen aankomende races. De eerstvolgende Grand Prix is goud gemarkeerd.</p></section>
+<section class="section calendar-intro"><span class="eyebrow">Seizoen 2027</span><h1>Race<span class="accent">kalender</span></h1><p class="muted">Bekijk aankomende races en selecteer een afgerond weekend voor de opgeslagen uitslagen. De eerstvolgende Grand Prix is goud gemarkeerd.</p></section>
 <section class="section" aria-labelledby="calendar-title"><h2 id="calendar-title">Aankomende Grands Prix</h2>
 <?php if(!$races):?><div class="card"><p>Er zijn geen aankomende races meer in het seizoen 2027.</p></div><?php endif;?>
 <div class="grid" id="raceGrid">
@@ -22,4 +38,31 @@ require __DIR__.'/includes/header.php'; ?>
 <?php if($nextPredictable && (int)$nextPredictable['id']===(int)$r['id']):?><a class="badge green" href="predictions.php">Voorspellen open →</a><?php else:?><span class="badge red"><?=race_locked($r)?'Voorspellen gesloten':'Nog niet beschikbaar voor voorspellen'?></span><?php endif; ?>
 </div></article><?php endforeach; ?>
 </div></section>
+<section class="section card calendar-completed" aria-labelledby="completed-races-title">
+<h2 id="completed-races-title">Afgeronde Grands Prix</h2>
+<?php if(!$completedRaces):?><p class="muted">Er zijn nog geen afgeronde raceweekenden in 2027.</p>
+<?php else:?>
+<form method="get" action="calendar.php" class="completed-race-select">
+<label for="race_id">Selecteer een afgeronde race</label>
+<select id="race_id" name="race_id" required><option value="">Kies een Grand Prix</option>
+<?php foreach($completedRaces as $r):?><option value="<?=e((string)$r['id'])?>" <?=$selectedCompletedRace && (int)$selectedCompletedRace['id']===(int)$r['id']?'selected':''?>>Ronde <?=e((string)$r['round_number'])?> · <?=e($r['grand_prix_name'])?></option><?php endforeach;?>
+</select><button type="submit">Toon uitslagen</button></form>
+<?php if($selectedCompletedRace):?>
+<div class="calendar-race-detail"><h3>Ronde <?=e((string)$selectedCompletedRace['round_number'])?> · <?=e($selectedCompletedRace['grand_prix_name'])?></h3>
+<p class="muted">Opgeslagen uitslagen voor dit raceweekend. Ingevoerde testgegevens zijn niet noodzakelijk officiële resultaten.</p>
+<?php if(!$enteredRound):?><p class="badge amber">Voor deze race zijn nog geen uitslagen ingevoerd.</p>
+<?php else:?>
+<?php foreach(['sprint_qualifying'=>'Sprintkwalificatie','sprint'=>'Sprintrace','qualifying'=>'Kwalificatie','race'=>'Race'] as $event=>$label):
+    if(!isset($enteredRound['events'][$event]))continue;
+    $part=$enteredRound['events'][$event];?>
+<details class="season-event-results" <?=$event==='race'?'open':''?>>
+<summary><?=e($label)?> <span class="badge <?=$part['complete']?'green':'amber'?>"><?=$part['complete']?'Volledig ingevoerd':'Onvolledig ingevoerd'?></span></summary>
+<div class="table-wrap"><table><thead><tr><th>Pos.</th><th>Coureur</th><th>Constructeur</th><th>Status</th></tr></thead><tbody>
+<?php foreach($part['rows'] as $row):$classified=$row['status']==='classified';?>
+<tr><td><?=$classified && $row['finish_position']!==null?ranking_position((int)$row['finish_position']):'–'?></td><td><abbr title="<?=e($row['display_name'])?>"><?=e($row['abbreviation']??'–')?></abbr></td><td><span class="team-name" style="--team-color:<?=e(f1_team_color($row['team']))?>"><abbr title="<?=e($row['team'])?>"><?=e(f1_constructor_code($row['team_abbreviation']??null,$row['team']))?></abbr></span></td><td><?=e($classified?'Geklasseerd':strtoupper($row['status']))?></td></tr>
+<?php endforeach;?></tbody></table></div></details>
+<?php endforeach;?>
+<?php endif;?></div>
+<?php endif;?>
+<?php endif;?></section>
 <?php require __DIR__.'/includes/footer.php'; ?>

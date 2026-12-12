@@ -6,7 +6,7 @@ assert.ok(read('f1.baan8.nl/includes/bootstrap.php').includes("$hiddenDir . '/co
 const admin=read('f1.baan8.nl/admin.php');
 assert.match(admin,/'testing'=>'Testfuncties'/);
 assert.match(admin,/\$tab==='testing'/);
-for(const mode of ['dummy_predictions','dummy_scores','dummy_results','reset'])assert.ok(admin.includes(`value="${mode}"`),mode);
+for(const mode of ['dummy_predictions','dummy_scores','dummy_results','reset_predictions','reset_results'])assert.ok(admin.includes(`value="${mode}"`),mode);
 assert.ok(admin.includes('testing_enabled()'));
 assert.ok(read('f1.baan8.nl/actions/admin_test_tools.php').includes('require_admin();verify_csrf();require_testing_environment();'));
 assert.ok(admin.includes('data-changelog-cleanup'));

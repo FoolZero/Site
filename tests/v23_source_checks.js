@@ -7,8 +7,8 @@ assert(participants.includes('d.abbreviation AS code') && participants.includes(
 const sql=src('f1_hidden/database/install_complete.sql'),migration=src('f1_hidden/database/upgrade_v22_to_v23.sql');
 for(const token of ['completedRaces','selectedCompletedRace','filter_input(INPUT_GET,\'race_id\',FILTER_VALIDATE_INT)','season_entered_results($pdo,2027)','enteredRound','race_id','season-event-results','Sprintkwalificatie','Sprintrace','Kwalificatie','Race'])
   assert(cal.includes(token),`Calendar missing: ${token}`);
-assert(cal.includes("new DateTimeImmutable($r['weekend_end'].' 23:59:59') < $now"),'Only finished weekends should be selectable');
-assert(cal.includes('if(!$enteredRound)'),'Missing results must have an empty state');
+assert(cal.includes("new DateTimeImmutable($r['weekend_end'].' 23:59:59') < $now"),'Completed weekend listing must use the real end date');
+assert(cal.includes('viewableRaces') && cal.includes('race_locked($r)'),'Closed prediction periods with entered results are selectable');
 assert(cal.includes('f1_constructor_code(') && cal.includes("$row['abbreviation']"),'Calendar shows compact constructor and driver names');
 assert(standings.includes('t.abbreviation AS team_abbreviation') && standings.includes('FROM races r JOIN race_results rr'),'Results read the persisted data');
 assert(!season.includes('f1_driver_wikipedia_name($row'),'Full driver names must not render in result table');

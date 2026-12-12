@@ -21,7 +21,7 @@ for (const label of ['Testvoorspellingen voor alle deelnemers','Testscores voor 
   assert.ok(admin.includes(label),`Missing ${label}`);
 }
 assert.doesNotMatch(admin,/>Dummy-[^<]*<\/button>/);
-assert.match(css,/\.test-actions\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+assert.match(css,/\.test-actions\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(190px,1fr\)\)/);
 assert.match(css,/@media\(max-width:580px\)\{\.test-actions\{grid-template-columns:1fr\}\}/);
 assert.ok(handler.includes('$count=create_dummy_results($pdo,$raceId);'));
 assert.doesNotMatch(handler,/\$raceId=\(int\)\$next\['id'\]/);

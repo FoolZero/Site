@@ -6,9 +6,37 @@ function testing_enabled(): bool {
 function require_testing_environment(): void {
     if (!testing_enabled()) {http_response_code(403);exit('Testfuncties zijn uitgeschakeld.');}
 }
-/** Double, exact confirmation on the server as well as the browser. */
-function reset_confirmation_valid(string $first,string $second): bool {
-    return $first==='OK!' && $second==='OK!';
+/** Only the first race whose prediction period is still open may be reset.
+ * Resolve under row locks in the same transaction as the deletion: the race
+ * picker is intentionally not authoritative for destructive test actions.
+ */
+function next_open_test_race(PDO $pdo): array {
+    $races=$pdo->query('SELECT * FROM races WHERE season=2027 ORDER BY round_number FOR UPDATE')->fetchAll();
+    $race=next_predictable_race($races);
+    if(!$race)throw new RuntimeException('Er is geen race met een open voorspellingsperiode om te resetten.');
+    return $race;
+}
+
+/** Remove all predictions and their derived points for just this weekend. */
+function reset_test_predictions(PDO $pdo,int $raceId): array {
+    $q=$pdo->prepare('SELECT COUNT(*) FROM predictions WHERE race_id=?');$q->execute([$raceId]);$predictions=(int)$q->fetchColumn();
+    $q=$pdo->prepare('SELECT COUNT(*) FROM participant_scores WHERE race_id=?');$q->execute([$raceId]);$scores=(int)$q->fetchColumn();
+    $pdo->prepare('DELETE FROM participant_scores WHERE race_id=?')->execute([$raceId]);
+    // The prediction child tables cascade via prediction_id foreign keys.
+    $pdo->prepare('DELETE FROM predictions WHERE race_id=?')->execute([$raceId]);
+    return ['predictions'=>$predictions,'scores'=>$scores];
+}
+
+/** Remove the complete entered weekend classification, keeping all predictions. */
+function reset_test_results(PDO $pdo,int $raceId): array {
+    $q=$pdo->prepare('SELECT COUNT(*) FROM race_results WHERE race_id=?');$q->execute([$raceId]);$results=(int)$q->fetchColumn();
+    $q=$pdo->prepare('SELECT COUNT(*) FROM team_event_results WHERE race_id=?');$q->execute([$raceId]);$teams=(int)$q->fetchColumn();
+    $q=$pdo->prepare('SELECT COUNT(*) FROM participant_scores WHERE race_id=?');$q->execute([$raceId]);$scores=(int)$q->fetchColumn();
+    $pdo->prepare('DELETE FROM race_results WHERE race_id=?')->execute([$raceId]);
+    $pdo->prepare('DELETE FROM team_event_results WHERE race_id=?')->execute([$raceId]);
+    // Participant points from both real and dummy results are no longer valid.
+    $pdo->prepare('DELETE FROM participant_scores WHERE race_id=?')->execute([$raceId]);
+    return ['driver_results'=>$results,'team_results'=>$teams,'scores'=>$scores];
 }
 function create_dummy_predictions(PDO $pdo,int $raceId): int {
     $raceStmt=$pdo->prepare('SELECT * FROM races WHERE id=? AND season=2027 FOR UPDATE');$raceStmt->execute([$raceId]);$race=$raceStmt->fetch();

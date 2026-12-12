@@ -9,7 +9,7 @@ assert.ok(fs.existsSync(path.join(root,'f1_hidden/config_example.php')));
 assert.ok(read('f1.baan8.nl/includes/bootstrap.php').includes("$hiddenDir . '/config.php'"));
 for (const tab of ["'results'=>'Resultaten'","'users'=>'Gebruikers'","'external'=>'Externe data & e-mail'","'changelog'=>'Changelog'","'testing'=>'Testfuncties'"])assert.ok(admin.includes(tab),tab);
 assert.match(admin,/require_admin\(\)/);
-for(const mode of ['dummy_predictions','dummy_scores','dummy_results','reset'])assert.ok(admin.includes(`value="${mode}"`),mode);
+for(const mode of ['dummy_predictions','dummy_scores','dummy_results','reset_predictions','reset_results'])assert.ok(admin.includes(`value="${mode}"`),mode);
 assert.ok(read('f1.baan8.nl/actions/admin_test_tools.php').includes('require_admin();verify_csrf();require_testing_environment();'));
 for(const term of ['data-mail-log-cleanup','actions/admin_mail_log.php','Exporteer volledig e-maillog (CSV)','E-maillog opschonen'])assert.ok(admin.includes(term),term);
 for(const term of ['require_admin();','verify_csrf();',"$mode==='export'","$mode==='cleanup'",'DELETE FROM mail_log','ORDER BY created_at ASC,id ASC','confirm_cleanup','OPSCHONEN',"audit($pdo,'mail_log.cleanup'"])assert.ok(action.includes(term),term);

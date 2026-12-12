@@ -7,17 +7,19 @@ try {
     if(!in_array($mode,['reset_predictions','reset_results','dummy_predictions','dummy_scores','dummy_results'],true))throw new RuntimeException('Ongeldige testactie.');
     $pdo->beginTransaction();
     if($mode==='reset_predictions' || $mode==='reset_results'){
-        // Ignore any selected/posted race for a reset. The target is always the
-        // earliest open prediction period, checked again on the server.
-        $race=next_open_test_race($pdo);$raceId=(int)$race['id'];
+        // Global test reset: the selected race is intentionally irrelevant.
+        // Require a second explicit mode value as a guard against stale clients.
+        if(post('reset_scope')!=='all_weekends')throw new RuntimeException('Bevestig dat alle raceweekenden worden gereset.');
+        $pdo->query('SELECT id FROM races WHERE season=2027 ORDER BY round_number FOR UPDATE')->fetchAll();
+        $raceId=0;
         if($mode==='reset_predictions'){
-            $before=reset_test_predictions($pdo,$raceId);
-            audit($pdo,'test.predictions_reset','races',$raceId,$before,['predictions'=>0,'scores'=>0]);
-            $message=$before['predictions'].' voorspellingen en '.$before['scores'].' scores verwijderd voor '.$race['grand_prix_name'].'. Andere races zijn niet gewijzigd.';
+            $before=reset_test_predictions($pdo);
+            audit($pdo,'test.predictions_reset_all','season',2027,$before,['predictions'=>0,'scores'=>0]);
+            $message=$before['predictions'].' voorspellingen en '.$before['scores'].' scores verwijderd uit alle raceweekenden.';
         } else {
-            $before=reset_test_results($pdo,$raceId);
-            audit($pdo,'test.results_reset','races',$raceId,$before,['driver_results'=>0,'team_results'=>0,'scores'=>0]);
-            $message='Uitslagen voor '.$race['grand_prix_name'].' verwijderd ('.$before['driver_results'].' coureurregels, '.$before['team_results'].' teamregels en '.$before['scores'].' scores). Voorspellingen blijven staan.';
+            $before=reset_test_results($pdo);
+            audit($pdo,'test.results_reset_all','season',2027,$before,['driver_results'=>0,'team_results'=>0,'scores'=>0,'point_factors'=>0]);
+            $message='Weekenduitslagen uit alle raceweekenden verwijderd ('.$before['driver_results'].' coureurregels, '.$before['team_results'].' teamregels, '.$before['point_factors'].' puntenfactoren en '.$before['scores'].' scores). Voorspellingen blijven staan.';
         }
     } elseif($mode==='dummy_predictions'){
         $count=create_dummy_predictions($pdo,$raceId);
@@ -38,4 +40,4 @@ try {
 } catch(Throwable $e){
     if($pdo->inTransaction())$pdo->rollBack();flash('error',$e->getMessage());
 }
-redirect('../admin.php?tab=testing&race_id='.$raceId);
+redirect('../admin.php?tab=testing'.($raceId?'&race_id='.$raceId:''));

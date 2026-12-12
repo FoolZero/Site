@@ -17,26 +17,30 @@ function next_open_test_race(PDO $pdo): array {
     return $race;
 }
 
-/** Remove all predictions and their derived points for just this weekend. */
-function reset_test_predictions(PDO $pdo,int $raceId): array {
-    $q=$pdo->prepare('SELECT COUNT(*) FROM predictions WHERE race_id=?');$q->execute([$raceId]);$predictions=(int)$q->fetchColumn();
-    $q=$pdo->prepare('SELECT COUNT(*) FROM participant_scores WHERE race_id=?');$q->execute([$raceId]);$scores=(int)$q->fetchColumn();
-    $pdo->prepare('DELETE FROM participant_scores WHERE race_id=?')->execute([$raceId]);
-    // The prediction child tables cascade via prediction_id foreign keys.
-    $pdo->prepare('DELETE FROM predictions WHERE race_id=?')->execute([$raceId]);
+/** Reset predictions for every 2027 race weekend; point scores are prediction-derived. */
+function reset_test_predictions(PDO $pdo): array {
+    $target='race_id IN (SELECT id FROM races WHERE season=2027)';
+    $predictions=(int)$pdo->query('SELECT COUNT(*) FROM predictions WHERE '.$target)->fetchColumn();
+    $scores=(int)$pdo->query('SELECT COUNT(*) FROM participant_scores WHERE '.$target)->fetchColumn();
+    $pdo->exec('DELETE FROM participant_scores WHERE '.$target);
+    // Child choices are removed by the prediction foreign-key cascades.
+    $pdo->exec('DELETE FROM predictions WHERE '.$target);
     return ['predictions'=>$predictions,'scores'=>$scores];
 }
 
-/** Remove the complete entered weekend classification, keeping all predictions. */
-function reset_test_results(PDO $pdo,int $raceId): array {
-    $q=$pdo->prepare('SELECT COUNT(*) FROM race_results WHERE race_id=?');$q->execute([$raceId]);$results=(int)$q->fetchColumn();
-    $q=$pdo->prepare('SELECT COUNT(*) FROM team_event_results WHERE race_id=?');$q->execute([$raceId]);$teams=(int)$q->fetchColumn();
-    $q=$pdo->prepare('SELECT COUNT(*) FROM participant_scores WHERE race_id=?');$q->execute([$raceId]);$scores=(int)$q->fetchColumn();
-    $pdo->prepare('DELETE FROM race_results WHERE race_id=?')->execute([$raceId]);
-    $pdo->prepare('DELETE FROM team_event_results WHERE race_id=?')->execute([$raceId]);
+/** Reset classifications for all 2027 weekends, but preserve every prediction. */
+function reset_test_results(PDO $pdo): array {
+    $target='race_id IN (SELECT id FROM races WHERE season=2027)';
+    $results=(int)$pdo->query('SELECT COUNT(*) FROM race_results WHERE '.$target)->fetchColumn();
+    $teams=(int)$pdo->query('SELECT COUNT(*) FROM team_event_results WHERE '.$target)->fetchColumn();
+    $scores=(int)$pdo->query('SELECT COUNT(*) FROM participant_scores WHERE '.$target)->fetchColumn();
+    $factors=(int)$pdo->query('SELECT COUNT(*) FROM race_event_factors WHERE '.$target)->fetchColumn();
+    $pdo->exec('DELETE FROM race_results WHERE '.$target);
+    $pdo->exec('DELETE FROM team_event_results WHERE '.$target);
+    $pdo->exec('DELETE FROM race_event_factors WHERE '.$target);
     // Participant points from both real and dummy results are no longer valid.
-    $pdo->prepare('DELETE FROM participant_scores WHERE race_id=?')->execute([$raceId]);
-    return ['driver_results'=>$results,'team_results'=>$teams,'scores'=>$scores];
+    $pdo->exec('DELETE FROM participant_scores WHERE '.$target);
+    return ['driver_results'=>$results,'team_results'=>$teams,'scores'=>$scores,'point_factors'=>$factors];
 }
 function create_dummy_predictions(PDO $pdo,int $raceId): int {
     $raceStmt=$pdo->prepare('SELECT * FROM races WHERE id=? AND season=2027 FOR UPDATE');$raceStmt->execute([$raceId]);$race=$raceStmt->fetch();

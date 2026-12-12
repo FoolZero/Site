@@ -7,6 +7,16 @@ function latest_result_race(PDO $pdo): ?array {
     return $q->fetch() ?: null;
 }
 
+/** Latest closed prediction round, including rounds without calculated scores.
+ * Test results inserted for a still-open round must not displace a closed one.
+ */
+function latest_closed_result_race(PDO $pdo, array $races): ?array {
+    foreach(array_reverse($races) as $race){
+        if(race_locked($race))return $race;
+    }
+    return null;
+}
+
 /** Id-keyed podiums for each available event; only complete top threes are displayed. */
 function race_podiums(PDO $pdo, int $raceId): array {
     $q=$pdo->prepare("SELECT rr.event_type,rr.finish_position AS position,rr.driver_id AS contestant_id,d.abbreviation AS name FROM race_results rr JOIN drivers d ON d.id=rr.driver_id WHERE rr.race_id=? AND rr.status='classified' AND rr.finish_position BETWEEN 1 AND 3 ORDER BY rr.event_type,rr.finish_position");

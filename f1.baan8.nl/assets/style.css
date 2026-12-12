@@ -274,3 +274,21 @@ a:link,a:visited,a:hover,a:active,a:focus-visible{text-decoration:none;text-deco
 .participant-card .participant-content{margin-top:1rem;padding-top:.85rem;border-top:1px solid var(--line)}
 @media(max-width:800px){.site-nav .scoring-help-link{align-self:flex-end;margin:.3rem 1rem}.participant-card .participant-identity{font-size:1.05rem}}
 @media(prefers-reduced-motion:reduce){.participant-card .participant-toggle-label::after{transition:none}}
+
+/* V28: one predictable four-column layout on every participant's podium grid.
+   Fixed columns avoid jumps between rows or people; horizontal scrolling stays
+   available on narrow screens instead of squeezing names into unreadable cells. */
+.participant-predictions .participant-race-picker{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;max-width:100%;margin:0 0 1rem}
+.participant-race-picker label{margin:0;flex:0 0 auto}
+.participant-race-picker select{flex:1 1 260px;width:auto;min-width:0}
+.prediction-matrix{width:100%;min-width:520px;table-layout:fixed}
+.prediction-matrix col{width:25%}
+.prediction-matrix th,.prediction-matrix td{text-align:left;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+.prediction-matrix td{font-variant-numeric:tabular-nums}
+.participant-card>summary.participant-summary{justify-content:flex-start}
+.participant-card .participant-identity{flex:1 1 auto;text-align:left}
+.participant-card .participant-chevron{flex:0 0 auto;color:#dce7f2;font-size:1.25rem;transition:transform .15s ease}
+.participant-card[open] .participant-chevron{transform:rotate(180deg)}
+.recap-winner-name{justify-content:flex-start;text-align:left}
+.recap-winner-name .rank-medal,.recap-winner-name .rank-number{margin-inline:0}
+@media(prefers-reduced-motion:reduce){.participant-card .participant-chevron{transition:none}}

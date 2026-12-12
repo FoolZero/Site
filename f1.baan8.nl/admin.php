@@ -62,21 +62,20 @@ if($hasPreview)$val=$preview['results'][$d['id']]??'N/A';
     $testRace=selected_admin_race($races,isset($_GET['race_id'])?(int)$_GET['race_id']:null);
     $raceId=(int)($testRace['id']??0);
     $available=testing_enabled();
-    $openTestRace=next_predictable_race($races);
-    $canReset=$available && $openTestRace!==null;
+    $canReset=$available;
 ?>
 <section class="section card test-panel">
 <h2>Testfuncties (alleen administrators)</h2>
-<?php if($available):?><p class="badge amber">Testmodus is actief. Fictieve testgegevens kunnen bestaande voorspellingen en uitslagen overschrijven. Resetacties gelden uitsluitend voor de eerstvolgende race met open voorspellingen.</p>
+<?php if($available):?><p class="badge amber">Testmodus is actief. Fictieve testgegevens kunnen bestaande voorspellingen en uitslagen overschrijven. Resetacties gelden voor alle raceweekenden.</p>
 <?php else:?><p class="badge amber">Testmodus staat uit. De functies zijn zichtbaar, maar geblokkeerd totdat <code>testing.enabled</code> uitsluitend in een aparte testomgeving wordt ingeschakeld in <code>../f1_hidden/config.php</code>.</p><?php endif;?>
-<p class="muted">Resetdoel: <strong><?=e($openTestRace['grand_prix_name']??'Geen open race')?></strong>. De resetknoppen werken direct, zonder extra bevestiging, en wijzigen geen andere raceweekenden. Alleen de testgegevens van het aangegeven type worden verwijderd.</p>
+<p class="muted">Resetdoel: <strong>alle raceweekenden</strong>. De resetknoppen werken direct, zonder extra bevestigingsvenster. Voorspellingen resetten verwijdert voorspellingen en scores; Weekenduitslagen resetten verwijdert alle opgeslagen uitslagen en scores, maar behoudt voorspellingen.</p>
 <form method="get" action="admin.php" class="test-race-picker"><input type="hidden" name="tab" value="testing"><label for="test_race_id">Race voor tests</label><select id="test_race_id" name="race_id" onchange="this.form.submit()"><?php foreach($races as $r):?><option value="<?=$r['id']?>" <?=$raceId===(int)$r['id']?'selected':''?>><?=e($r['round_number'].' · '.$r['country'])?></option><?php endforeach;?></select><noscript><button type="submit" class="secondary">Kiezen</button></noscript></form>
 <div class="test-actions">
 <form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="race_id" value="<?=$raceId?>"><input type="hidden" name="mode" value="dummy_predictions"><button <?=$available?'':'disabled'?>>Testvoorspellingen voor alle deelnemers</button></form>
 <form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="race_id" value="<?=$raceId?>"><input type="hidden" name="mode" value="dummy_scores"><button <?=$available?'':'disabled'?>>Testscores voor alle deelnemers</button></form>
 <form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="race_id" value="<?=$raceId?>"><input type="hidden" name="mode" value="dummy_results"><button <?=$available?'':'disabled'?>>Testuitslagen voor de race</button></form>
-<form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="mode" value="reset_predictions"><button class="danger-button" <?=$canReset?'':'disabled'?>>Voorspellingen eerstvolgende open race resetten</button></form>
-<form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="mode" value="reset_results"><button class="danger-button" <?=$canReset?'':'disabled'?>>Weekenduitslagen eerstvolgende open race resetten</button></form>
+<form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="mode" value="reset_predictions"><input type="hidden" name="reset_scope" value="all_weekends"><button class="danger-button" <?=$canReset?'':'disabled'?>>Voorspellingen verwijderen · alle raceweekenden</button></form>
+<form method="post" action="actions/admin_test_tools.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="mode" value="reset_results"><input type="hidden" name="reset_scope" value="all_weekends"><button class="danger-button" <?=$canReset?'':'disabled'?>>Weekenduitslagen verwijderen · alle raceweekenden</button></form>
 </div></section>
 <?php elseif($tab==='changelog'):$log=$pdo->query('SELECT c.*,u.username FROM admin_changelog c LEFT JOIN users u ON u.id=c.actor_user_id ORDER BY c.created_at DESC LIMIT 250')->fetchAll();?><section class="card" style="max-width:none"><h2>Beheerchangelog</h2><p class="muted">De 250 recentste regels worden hieronder getoond. De CSV-export bevat de volledige changelog, ook oudere regels.</p>
 <div class="changelog-actions"><form method="post" action="actions/admin_changelog.php"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="mode" value="export"><button type="submit">Exporteer volledig log (CSV)</button></form>

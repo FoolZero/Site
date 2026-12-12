@@ -18,10 +18,10 @@ require __DIR__.'/includes/header.php';
 <?php if($standings['last_race']):?><p class="badge green">Laatst verwerkt: <?=e($standings['last_race']['country'])?> · ronde <?=e((string)$standings['last_race']['round_number'])?></p>
 <?php else:?><p class="badge amber">Er zijn nog geen volledig ingevoerde race- of sprintuitslagen die punten opleveren.</p><?php endif;?></div></section>
 <section class="section grid season-standings">
-<article class="card"><h2>🏎 WDC · Drivers</h2><div class="table-wrap"><table><thead><tr><th class="rank-cell">Pos.</th><th>Driver</th><th>Team</th><th>Totaal</th><th>Laatste ronde</th></tr></thead><tbody>
+<article class="card"><h2>🏎 WDC · Drivers</h2><div class="table-wrap"><table><thead><tr><th class="rank-cell">Pos.</th><th>Driver</th><th>Team</th><th>Totaal</th><th>Vorige</th></tr></thead><tbody>
 <?php $rank=0;foreach($standings['drivers'] as $d):$rank++;?><tr class="<?=$rank<=3?'podium-row':''?>"><td class="rank-cell"><?=ranking_position($rank)?></td><td><?=f1_driver_wikipedia_name($d['name'],$wikiLinks)?></td><td><span class="team-name" style="--team-color:<?=e(f1_team_color($d['team']))?>"><?=e($d['team'])?></span></td><td><?=e(f1_points($d['points']))?></td><td><?=e($standings['last_race']?f1_points($d['last_points']):'–')?></td></tr><?php endforeach;?>
 </tbody></table></div></article>
-<article class="card"><h2>🏁 WCC · Constructeurs</h2><div class="table-wrap"><table><thead><tr><th class="rank-cell">Pos.</th><th>Team</th><th>Afk.</th><th>Totaal</th><th>Laatste ronde</th></tr></thead><tbody>
+<article class="card"><h2>🏁 WCC · Constructeurs</h2><div class="table-wrap"><table><thead><tr><th class="rank-cell">Pos.</th><th>Team</th><th>Afk.</th><th>Totaal</th><th>Vorige</th></tr></thead><tbody>
 <?php $rank=0;foreach($standings['teams'] as $t):$rank++;?><tr class="<?=$rank<=3?'podium-row':''?>"><td class="rank-cell"><?=ranking_position($rank)?></td><td><span class="team-name" style="--team-color:<?=e(f1_team_color($t['name']))?>"><?=e($t['name'])?></span></td><td><abbr title="<?=e($t['name'])?>"><?=e(f1_constructor_code($t['abbreviation']??null,$t['name']))?></abbr></td><td><?=e(f1_points($t['points']))?></td><td><?=e($standings['last_race']?f1_points($t['last_points']):'–')?></td></tr><?php endforeach;?>
 </tbody></table></div></article></section>
 <section class="section card"><h2>Ingevoerde uitslagen · <?=$season?></h2>

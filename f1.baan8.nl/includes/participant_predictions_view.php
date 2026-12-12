@@ -1,12 +1,14 @@
 <?php
 /**
  * Prediction matrix reused below the leaderboard and on the prediction form.
- * Required: $participantRace (a race row). Optional: $participantPickerRaces (leaderboard only).
+ * Only the leaderboard shows calculated points; the prediction form shows choices alone.
+ * Required: $participantRace (a race row).
+ * Optional: $participantPickerRaces (leaderboard only), $participantShowPoints (default true).
  */
 require_once __DIR__.'/prediction_recap.php';
 $participantRaceId=(int)$participantRace['id'];
 $participantOwnId=(int)user()['id'];
-$participantHasResults=race_locked($participantRace);
+$participantHasResults=($participantShowPoints??true) && race_locked($participantRace);
 $participantPodiums=$participantHasResults?race_podiums($pdo,$participantRaceId):[];
 $participantScores=[];
 if($participantHasResults){

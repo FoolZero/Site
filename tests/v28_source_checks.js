@@ -25,7 +25,7 @@ assert(leaderboard.includes('latest_closed_result_race($pdo,$races)'));
 assert(recap.includes('if(race_locked($race))return $race;'),'Only last closed race is presented');
 assert(recap.includes('ORDER BY points DESC'),'Point sorting for recap');
 assert(leaderboard.includes('next_predictable_race($races)'));
-assert(predictionPage.includes("$participantRace=$race;require __DIR__.'/includes/participant_predictions_view.php'"),"Prediction form includes current race predictions");
+assert(predictionPage.includes("$participantRace=$race;") && predictionPage.includes("require __DIR__.'/includes/participant_predictions_view.php'"),"Prediction form includes current race predictions");
 assert(pp.includes('FROM users u LEFT JOIN predictions p'),'No-prediction users remain visible');
 assert(pp.includes('<details class="card participant-card"'),'Participants are collapsible');
 assert(!pp.includes('>Details<'),'Details label removed');

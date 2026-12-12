@@ -33,7 +33,7 @@ assert(css.includes('.calendar-back-to-top') && css.includes('prefers-reduced-mo
 // Location is tied to the first UNLOCKED race, not the race currently selected in the dropdown.
 assert(participants.includes('$nextOpenRace=next_predictable_race($races);'));
 assert(participants.includes('<?php if($nextOpenRace):?><span class="participants-next-location">'));
-assert(participants.includes("$nextOpenRace['country']") && participants.includes("$nextOpenRace['circuit_name']"));
+assert(participants.includes("$nextOpenRace['country']")); // v26 shows only the country; the circuit was removed.
 assert(css.includes('.participants-next-location{display:block;font:inherit'));
 assert(!fs.existsSync(path.join(root,'f1_hidden/config.php')),'Private production credentials must not be shipped');
 console.log('PASS v25: calendar event points, no qualifying status, return-to-top, next unlocked race location, configuration safety');

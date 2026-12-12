@@ -255,4 +255,4 @@ a:link,a:visited,a:hover,a:active,a:focus-visible{text-decoration:none;text-deco
 @media(prefers-reduced-motion:no-preference){html:has(#pagina-boven){scroll-behavior:smooth}}
 
 /* The open race location uses the same display typography as the heading. */
-.participants-next-location{display:block;font:inherit;line-height:1.25;color:var(--text);margin-top:.35em;overflow-wrap:anywhere}
+.participants-next-location{display:block;font:inherit;line-height:1.25;color:var(--red2);margin-top:.35em;overflow-wrap:anywhere}

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 return [
+    'testing' => ['enabled' => true], // Alleen in een aparte testomgeving expliciet true zetten.
     'app' => [
         'name' => 'F1 Voorspellingen 2027',
         'base_url' => 'https://f1.baan8.nl',

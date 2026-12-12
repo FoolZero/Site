@@ -2,9 +2,53 @@
 declare(strict_types=1);
 require_once __DIR__.'/results.php';
 
-/** Results of completed race events only; constructor and driver points share one scale. */
-function season_championship(PDO $pdo,int $season=2027,?DateTimeImmutable $now=null): array {
-    $now ??= new DateTimeImmutable('now');
+/** A complete entry covers every season driver and has unique classified P1–P3. */
+function season_event_complete(array $rows,int $driverCount): bool {
+    if($driverCount<3 || count($rows)!==$driverCount) return false;
+    $positions=[];$drivers=[];
+    foreach($rows as $row){
+        $id=(int)$row['driver_id'];
+        if(isset($drivers[$id]))return false;
+        $drivers[$id]=true;
+        if($row['status']!=='classified')continue;
+        $place=(int)$row['finish_position'];
+        if($place<1 || isset($positions[$place]))return false;
+        $positions[$place]=true;
+    }
+    return isset($positions[1],$positions[2],$positions[3]);
+}
+
+/** Get every stored event for the selected season, including partial and future entries. */
+function season_entered_results(PDO $pdo,int $season=2027): array {
+    $driverCount=$pdo->prepare('SELECT COUNT(*) FROM driver_season_entries WHERE season=?');
+    $driverCount->execute([$season]);$expected=(int)$driverCount->fetchColumn();
+    $sql="SELECT r.id AS race_id,r.round_number,r.country,r.weekend_end,r.is_sprint,
+                 rr.event_type,rr.driver_id,rr.finish_position,rr.status,
+                 d.display_name,d.abbreviation,d.car_number,t.name AS team
+          FROM races r JOIN race_results rr ON rr.race_id=r.id
+          JOIN driver_season_entries e ON e.driver_id=rr.driver_id AND e.season=r.season
+          JOIN drivers d ON d.id=rr.driver_id JOIN teams t ON t.id=e.team_id
+          WHERE r.season=? ORDER BY r.round_number DESC,
+          FIELD(rr.event_type,'sprint_qualifying','sprint','qualifying','race'),
+          (rr.finish_position IS NULL),rr.finish_position,d.display_name";
+    $q=$pdo->prepare($sql);$q->execute([$season]);$races=[];
+    foreach($q as $row){
+        $id=(int)$row['race_id'];$event=$row['event_type'];
+        if(!isset($races[$id]))$races[$id]=['race'=>[
+            'id'=>$id,'round_number'=>$row['round_number'],'country'=>$row['country'],
+            'weekend_end'=>$row['weekend_end'],'is_sprint'=>$row['is_sprint']], 'events'=>[]];
+        $races[$id]['events'][$event][]=$row;
+    }
+    foreach($races as &$race){
+        foreach($race['events'] as $event=>$rows){
+            $race['events'][$event]=['rows'=>$rows,'complete'=>season_event_complete($rows,$expected)];
+        }
+    }unset($race);
+    return array_values($races);
+}
+
+/** All complete stored results count immediately, even before their scheduled weekend. */
+function season_championship(PDO $pdo,int $season=2027): array {
     $drivers=$pdo->prepare('SELECT d.id,d.display_name,d.abbreviation,d.car_number,t.id AS team_id,t.name AS team_name FROM driver_season_entries e JOIN drivers d ON d.id=e.driver_id JOIN teams t ON t.id=e.team_id WHERE e.season=? ORDER BY d.last_name,d.id');
     $drivers->execute([$season]);$people=$drivers->fetchAll();
     $wdc=[];$wcc=[];$driverTeam=[];
@@ -15,20 +59,17 @@ function season_championship(PDO $pdo,int $season=2027,?DateTimeImmutable $now=n
     $stmt=$pdo->prepare('SELECT * FROM races WHERE season=? ORDER BY round_number');$stmt->execute([$season]);$races=$stmt->fetchAll();
     $events=$pdo->prepare("SELECT event_type,driver_id,finish_position,status FROM race_results WHERE race_id=? AND event_type IN ('race','sprint')");
     $factors=$pdo->prepare('SELECT event_type,point_factor FROM race_event_factors WHERE race_id=?');
-    $completed=[];
+    $lastScoredRace=null;
     foreach($races as $r){
-        // Never count future test results in the official season standings.
-        if(new DateTimeImmutable($r['weekend_end'].' 23:59:59')>$now)continue;
         $events->execute([(int)$r['id']]);$byEvent=[];foreach($events as $row)$byEvent[$row['event_type']][]=$row;
         $factors->execute([(int)$r['id']]);$factorMap=[];foreach($factors as $f)$factorMap[$f['event_type']]=(float)$f['point_factor'];
-        $raceScored=false;
+        $roundScored=false;
         foreach(['sprint','race'] as $event){
             if($event==='sprint' && !(bool)$r['is_sprint'])continue;
             $entries=$byEvent[$event]??[];
-            // An incomplete entry is never treated as an official published result.
-            if(count($entries)!==count($people)||!count($entries))continue;
+            // Partially entered results are displayed separately but not scored.
+            if(!season_event_complete($entries,count($people)))continue;
             $positions=[];foreach($entries as $row)if($row['status']==='classified')$positions[(int)$row['finish_position']]=(int)$row['driver_id'];
-            if(!isset($positions[1],$positions[2],$positions[3]))continue;
             $factor=$factorMap[$event]??1.0;
             foreach($positions as $place=>$driverId){
                 if(!isset($driverTeam[$driverId]))continue;
@@ -36,18 +77,19 @@ function season_championship(PDO $pdo,int $season=2027,?DateTimeImmutable $now=n
                 $wdc[$driverId]['points']+=$points;$wcc[$teamId]['points']+=$points;
                 if($event==='race' && $place===1){$wdc[$driverId]['wins']++;$wcc[$teamId]['wins']++;}
             }
-            if($event==='race')$raceScored=true;
+            $roundScored=true;
         }
-        if($raceScored)$completed[]=$r;
+        // The most recent event with points, even when only the sprint is entered.
+        if($roundScored)$lastScoredRace=$r;
     }
-    $latest=$completed?end($completed):null;
+    $latest=$lastScoredRace;
     if($latest){
-        // Only the last completed GP's results contribute to the 'laatste race' column.
+        // Only fully entered events from the last scored round feed its points column.
         $events->execute([(int)$latest['id']]);$lastRows=[];foreach($events as $row)$lastRows[$row['event_type']][]=$row;
         $factors->execute([(int)$latest['id']]);$factorMap=[];foreach($factors as $f)$factorMap[$f['event_type']]=(float)$f['point_factor'];
         foreach(['sprint','race'] as $event){
-            $rows=$lastRows[$event]??[];if(count($rows)!==count($people))continue;
-            if(count(array_filter($rows,static fn($row)=>$row['status']==='classified' && in_array((int)$row['finish_position'],[1,2,3],true)))!==3)continue;
+            $rows=$lastRows[$event]??[];
+            if(!season_event_complete($rows,count($people)))continue;
             $factor=$factorMap[$event]??1.0;
             foreach($rows as $row){if($row['status']!=='classified')continue;
                 $id=(int)$row['driver_id'];if(!isset($driverTeam[$id]))continue;

@@ -221,3 +221,12 @@ table td>.rank-number,table td>.rank-medal{
 .email-log-actions .danger-button{background:#9b2732;border-color:#e36c76}
 /* Ook URL-links buiten de hoofdinhoud hebben geen onderstreping. */
 a:link,a:visited,a:hover,a:active,a:focus-visible{text-decoration:none;text-decoration-line:none}
+
+/* Seasonal results, grouped per GP and event; keep wide tables readable on mobile. */
+.season-race-results{padding:1rem 0;border-top:1px solid rgba(255,255,255,.13)}
+.season-race-results h3{margin:.25rem 0 .9rem}
+.season-event-results{border:1px solid rgba(255,255,255,.13);border-radius:.75rem;margin:.6rem 0;overflow:hidden}
+.season-event-results>summary{cursor:pointer;padding:.9rem 1rem;font-weight:700;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.season-event-results>summary:hover{background:rgba(255,255,255,.05)}
+.season-event-results>.table-wrap{padding:0 .75rem .75rem}
+.season-event-results .badge{font-size:.78em}
